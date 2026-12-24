@@ -1,0 +1,70 @@
+/* ICA OLA — Perspective (3D) layer. Sits on top of the flat prototype; layout, colours and type are unchanged. */
+
+/* Chunky lips: every button and card stands on a thicker edge of its own colour (set by 3d.js as --lc). */
+.disc,.round,.go,.listen,.act,.next,.did,.lbtn,.sheet,.go .play,.step .big,.sx .pill,.sx .fact,.orb .coin,.tick,.chip,.vers{
+  --lip:7px;position:relative;
+  box-shadow:0 var(--lip) 0 var(--lc,#E4D5C5),inset 0 -5px 0 rgba(35,31,32,.07);
+  transition:translate .12s ease,box-shadow .12s ease,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.pick .disc{--lip:clamp(7px,1.1vw,11px)}
+.round,.listen .round,.go .play,.tick,.chip,.vers{--lip:5px}
+.act,.step .big{--lip:9px}
+.next,.did,.lbtn,.sx .pill{--lip:7px}
+.sx .fact{--lip:4px}
+.orb .coin{--lip:12px}
+.vers{--lip:4px}
+.listen .round{box-shadow:0 4px 0 var(--lc)}
+
+/* Pressing pushes the thing down onto its edge, like a real button. */
+.pick:active .disc,.pick.hit .disc,.round:active,.go:active,.listen:active,.act:active,.act.hit,
+.next:active,.did:active,.lbtn:active,.sx .pill:active{translate:0 calc(var(--lip) - 2px);box-shadow:0 2px 0 var(--lc),inset 0 -3px 0 rgba(35,31,32,.07)}
+
+/* A soft highlight on the top of every round thing, like a sweet or a toy. */
+.disc::after,.round::after,.next::after,.go .play::after,.orb .coin::after{
+  content:"";position:absolute;pointer-events:none;left:17%;top:7%;width:34%;height:16%;border-radius:50%;
+  background:#fff;opacity:.34;rotate:-24deg}
+.round::after,.go .play::after{left:20%;top:12%;width:30%;height:14%}
+.disc{position:relative}
+.add .disc::after{opacity:0}
+
+/* Cards and pill buttons get a highlight strip along their top edge. */
+.act::before,.did::before,.lbtn::before,.sx .pill::before{
+  content:"";position:absolute;pointer-events:none;left:9%;right:9%;top:5px;height:7px;border-radius:7px;background:#fff;opacity:.22}
+.act::before{opacity:0}
+
+/* Tilt in perspective toward the finger or pointer (angles set by 3d.js). */
+.pick,.act,.go,.step .pin,.orb{perspective:700px}
+.pick .disc,.act,.step .big{transform-style:preserve-3d}
+.pick .disc.tilt,.act.tilt,.step .big.tilt{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.pick:active .disc.tilt,.pick.hit .disc.tilt{transform:perspective(700px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(1.05)}
+
+/* Contact shadows: characters and big pictures sit on the ground instead of floating. */
+.pal::after,.wl::after,.wr::after,.sheet2 .grp::after,.sheet2 .ballr::after,.podbox::after{
+  content:"";position:absolute;z-index:-1;left:18%;right:18%;bottom:-5%;height:11%;border-radius:50%;background:#231F20;opacity:.13}
+.wl::after,.wr::after{left:12%;right:12%;bottom:-3%;height:8%}
+.pal,.wl,.wr{isolation:isolate}
+.pick .disc{margin-bottom:var(--lip)}
+.pick{position:relative}
+.places .pick::before,.kids .pick::before{content:"";position:absolute;z-index:-1;left:50%;top:calc(var(--d) + 2px);width:calc(var(--d)*.78);height:calc(var(--d)*.12);translate:-50% 0;border-radius:50%;background:#231F20;opacity:.1;transition:opacity .2s,scale .2s}
+.places .pick:active::before,.kids .pick:active::before{opacity:.06;scale:.9}
+
+/* The ground becomes a raised mound with a lit top and a darker front. */
+.hill{box-shadow:inset 0 12px 0 #F0F1C4,inset 0 -3.2vh 0 #D3D58C}
+.world>svg.band{filter:drop-shadow(0 -2px 0 rgba(255,255,255,.35))}
+
+/* Clouds and balloons float above the world and cast a faint shadow. */
+.c1 svg,.c2 svg,.puff svg{filter:drop-shadow(0 6px 0 rgba(113,178,241,.28))}
+.bal svg,.hab svg{filter:drop-shadow(8px 14px 0 rgba(35,31,32,.08))}
+
+/* Medals and coins are thick discs. */
+.medal .badge svg{filter:drop-shadow(0 8px 0 rgba(35,31,32,.16))}
+.award svg{filter:drop-shadow(0 8px 0 rgba(35,31,32,.18))}
+
+/* Confetti pieces catch the light as they fall. */
+.cf{box-shadow:inset 0 -3px 0 rgba(35,31,32,.18)}
+
+@media (prefers-reduced-motion:reduce){.tilt{transform:none!important}}
+@media (max-width:700px){.pick .disc{--lip:6px}.act,.step .big{--lip:7px}}
+
+/* Any other filled button (found by 3d.js) gets the same lip. */
+.lp3{--lip:5px;position:relative;box-shadow:0 var(--lip) 0 var(--lc),inset 0 -4px 0 rgba(35,31,32,.07);transition:translate .12s ease,box-shadow .12s ease,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.lp3:active{translate:0 3px;box-shadow:0 2px 0 var(--lc)}
