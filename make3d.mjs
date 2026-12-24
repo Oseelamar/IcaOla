@@ -2,7 +2,7 @@
 // The 3D pictures are drawn here, at build time, so every screen opens already in 3D.
 // Run after build.mjs:  node make3d.mjs
 import fs from 'fs';
-import { bridgeScene, streamScene, cards, option, cel } from './3d/art3d.mjs';
+import { bridgeScene, streamScene, cards, option, cel, card3d } from './3d/art3d.mjs';
 const D = new URL('./', import.meta.url);
 let s = fs.readFileSync(new URL('index.html', D), 'utf8');
 
@@ -35,8 +35,16 @@ for (const k of ['stones', 'raft', 'plank']) A.opt[k] = inner(A.opt[k], b => str
 // The pictures in the round buttons (Home, Explorers) and the scenery: clean two-tone shading, a ground shadow.
 for (const k of ['explorers', 'discover', 'create', 'stories', 'club', 'roam', 'science', 'build', 'math', 'world', 'nature', 'body'])
   A.obj[k] = cel(A.obj[k], { key: k, bg: ['create', 'roam', 'build', 'world', 'nature'].includes(k) ? A.bg[k] : null });
-for (const k of ['left', 'right', 'cloud', 'cloudW', 'trail', 'yard', 'desk', 'balloon'])
-  if (A.scene[k]) A.scene[k] = cel(A.scene[k], { key: 'sc' + k, min: 10 });
+// Every other activity picture gets the same depth as the paper bridge one.
+for (const k of Object.keys(A.obj)) if (/^(act-|step-)/.test(k) && !(k in cards) && k !== 'act-stream') A.obj[k] = card3d(A.obj[k], k);
+// Scenery, characters, profile faces, things-you-need pictures and every scene: two-tone shading,
+// characters and props get a ground shadow.
+for (const k of Object.keys(A.scene)) A.scene[k] = cel(A.scene[k], { key: 'sc' + k, min: 10, sprites: !/^(cloud|cloudW|rays|raysW|raysO|beams|spark|star5|bunting|rb_)/.test(k) });
+for (const k of Object.keys(A.face)) A.face[k] = cel(A.face[k], { key: 'f' + k });
+for (const k of Object.keys(A.items)) A.items[k] = cel(A.items[k], { key: 'it' + k, min: 12 });
+for (const k of Object.keys(A.opt)) A.opt[k] = cel(A.opt[k], { key: 'o' + k, min: 12, sprites: true });
+for (const k of Object.keys(A.stage)) for (const v of ['wide', 'tall']) if (typeof A.stage[k][v] === 'string') A.stage[k][v] = cel(A.stage[k][v], { key: 'st' + k + v[0], min: 18, sprites: true });
+for (const k of ['leap', 'bridge', 'star', 'swap']) if (typeof A[k] === 'string') A[k] = cel(A[k], { key: k, min: 12, sprites: true });
 
 s = s.slice(0, i) + JSON.stringify(A) + s.slice(j);
 s = s.replace('<title>ICA OLA tablet app</title>', '<title>ICA OLA tablet app, with perspective</title>')

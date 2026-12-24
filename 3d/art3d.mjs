@@ -17,7 +17,7 @@ export const shade = (hex, n) => {
 };
 
 const f = n => +n.toFixed(1);
-const poly = (pts, fill, extra = '') => `<path d="M${pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L')}Z" fill="${fill}"${extra}/>`;
+const poly = (pts, fill, extra = ' data-n="1"') => `<path d="M${pts.map(p => f(p[0]) + ' ' + f(p[1])).join('L')}Z" fill="${fill}"${extra}/>`;
 
 // A camera: vanishing point (vx, vy) above the scene, depth t (0..1 of the way to it).
 export const cam = (vx, vy, t) => {
@@ -37,7 +37,7 @@ export const cam = (vx, vy, t) => {
     const pg = cov / h;
     let o = poly(side, shade(c, 2)) + poly(q(.05, .97, pg, 1 - pg), '#FAF0E6');
     for (const v of [.38, .62]) o += poly(q(.05, .97, v - .012, v + .012), '#E4DBD1');
-    o += poly(top, shade(c, -1)) + `<rect x="${f(x0)}" y="${f(y0)}" width="${f(x1 - x0)}" height="${f(h)}" fill="${c}"/>`;
+    o += poly(top, shade(c, -1)) + `<rect x="${f(x0)}" y="${f(y0)}" width="${f(x1 - x0)}" height="${f(h)}" fill="${c}" data-n="1"/>`;
     return o;
   };
 
@@ -57,17 +57,18 @@ export const cam = (vx, vy, t) => {
   // A plain block (a pile of anything, a stone, a bank): top lighter, inner side darker.
   const block = (x0, x1, y0, y1, c, inner) => {
     const xi = inner === 'r' ? x1 : x0;
-    return poly([[xi, y0], [xi, y1], B([xi, y1]), B([xi, y0])], shade(c, 2)) + poly([[x0, y0], [x1, y0], B([x1, y0]), B([x0, y0])], shade(c, -1)) + `<rect x="${f(x0)}" y="${f(y0)}" width="${f(x1 - x0)}" height="${f(y1 - y0)}" fill="${c}"/>`;
+    return poly([[xi, y0], [xi, y1], B([xi, y1]), B([xi, y0])], shade(c, 2)) + poly([[x0, y0], [x1, y0], B([x1, y0]), B([x0, y0])], shade(c, -1)) + `<rect x="${f(x0)}" y="${f(y0)}" width="${f(x1 - x0)}" height="${f(y1 - y0)}" fill="${c}" data-n="1"/>`;
   };
   // Table top: the floor band gets a lit top running back to the same depth as everything else.
   const table = (y, c, x0 = -1600, x1 = 2794, h = 1600) => {
     const yb = y + (vy - y) * t;
-    return `<rect x="${x0}" y="${f(yb)}" width="${x1 - x0}" height="${f(y - yb)}" fill="${shade(c, -1)}"/><rect x="${x0}" y="${y}" width="${x1 - x0}" height="${h}" fill="${c}"/>`;
+    return `<rect x="${x0}" y="${f(yb)}" width="${x1 - x0}" height="${f(y - yb)}" fill="${shade(c, -1)}" data-n="1"/><rect x="${x0}" y="${y}" width="${x1 - x0}" height="${h}" fill="${c}" data-n="1"/>`;
   };
   return { B, at, lerp, book, fan, fanPanel, block, table, poly, vx, vy, t };
 };
 
 const num = '(-?[\\d.]+)';
+const ALT = ['#F6E089', '#71B2F1', '#E26B2F', '#705196', '#F08F92', '#BCCE17'];
 // Move a flat sprite (character, car) from the front edge to halfway back, so it stands on the top.
 const settle = (s, C, test) => s.replace(new RegExp(`transform="translate\\(${num} ${num}\\) scale\\(`, 'g'), (m, x, y) => {
   x = +x; y = +y; if (!test(x, y)) return m;
@@ -84,7 +85,11 @@ export const bridgeScene = (s, W, t = .1, vy = -300) => {
   const books = []; let firstAt = -1;
   s = s.replace(new RegExp(`<rect x="${num}" y="${num}" width="${num}" height="${num}" fill="(#[0-9A-F]{6})"/>(<rect x="${num}" y="${num}" width="12" height="${num}" fill="#FFFFFF"/>)?`, 'g'), (m, x, y, w, h, c, lab, ...rest) => {
     x = +x; w = +w; if (w < 1000 || w > 4000 || +h > 400 || c === '#FFFFFF') return m;
-    books.push({ x, y: +y, w, h: +h, c, lab: lab || '' }); return '\u0001';
+    h = +h; y = +y;
+    const lx = lab ? +lab.match(/x="([-\d.]+)"/)[1] : null, alt = ALT[(books.length + (x < 0 ? 0 : 3)) % ALT.length];
+    const parts = h > 40 ? [[y, h / 2, c], [y + h / 2, h / 2, alt === c ? ALT[(ALT.indexOf(alt) + 1) % ALT.length] : alt]] : [[y, h, c]];
+    for (const [yy, hh, cc] of parts) books.push({ x, y: yy, w, h: hh, c: cc, lab: lx === null ? '' : `<rect x="${lx}" y="${f(yy + hh * .3)}" width="10" height="${f(hh * .4)}" fill="#FFFFFF" data-n="1"/>` });
+    return '\u0001';
   });
   const tops = [];
   if (books.length) {
@@ -112,21 +117,32 @@ const svg = b => `<svg viewBox="0 0 200 200" fill="none" aria-hidden="true">${b}
 const S = cam(100, -70, .17);
 const R = (x, y, w, h, fl) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" fill="${fl}"/>`;
 const Ci = (x, y, r, fl) => `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="${fl}"/>`;
-const pile = (x, inner) => S.book(x, x + 52, 126, 172, c.pi, inner) + S.book(x + 4, x + 48, 104, 126, c.bl, inner) + S.book(x - 2, x + 54, 92, 104, c.or, inner);
+const pile = (x, inner) => S.book(x, x + 52, 152, 172, c.pi, inner) + S.book(x + 3, x + 50, 132, 152, c.bl, inner) + S.book(x - 2, x + 53, 112, 132, c.ye, inner) + S.book(x + 1, x + 54, 92, 112, c.or, inner);
 const ground = S.table(172, c.li, 0, 200, 28);
 const paper = S.fan(30, 170, 80, 94, 8, 3, true);
 // A small toy car, flat like the characters, standing at depth u on the paper.
 const car = (x, u, fl, y = 80) => {
   const p = S.at(x + 15, y, u), k = 1 - S.t * u * .9, X = p[0], Y = p[1];
-  return `<g transform="translate(${f(X)} ${f(Y)}) scale(${f(k)})">${R(-15, -16, 30, 12, fl) + R(-9, -24, 16, 9, fl) + Ci(-8, -3, 5, c.na) + Ci(8, -3, 5, c.na)}</g>`;
+  const dx = (100 - X) * .05, dy = -6, P = (pts, col) => S.poly(pts, col);
+  const q = (x0, y0, x1, y1, col) => P([[x0, y0], [x1, y0], [x1 + dx, y0 + dy], [x0 + dx, y0 + dy]], col);
+  const sx = dx > 0 ? 14 : -14, cx2 = dx > 0 ? 7 : -8;
+  let o = Ci(-8 + dx, -3 + dy, 4, '#002049') + Ci(8 + dx, -3 + dy, 4, '#002049');
+  o += P([[sx, -11], [sx, -3], [sx + dx, -3 + dy], [sx + dx, -11 + dy]], shade(fl, 2));
+  o += R(-14, -11, 28, 8, fl) + q(-14, -11, 14, -11, shade(fl, -1));
+  o += P([[cx2, -18], [cx2, -11], [cx2 + dx, -11 + dy], [cx2 + dx, -18 + dy]], shade(fl, 2));
+  o += R(-8, -18, 15, 7, fl) + R(-6.5, -17, 12, 4.5, '#DFEFFF') + q(-8, -18, 7, -18, shade(fl, -1));
+  o += Ci(-8, -3, 4, c.na) + Ci(-8, -3, 1.5, '#B7C9E2') + Ci(8, -3, 4, c.na) + Ci(8, -3, 1.5, '#B7C9E2');
+  return `<g transform="translate(${f(X)} ${f(Y)}) scale(${f(k)})">${o.replace(/\/>/g, ' data-n="1"/>').replace(/data-n="1" data-n="1"/g, 'data-n="1"')}</g>`;
 };
-const tape = x => S.poly([[x, 80], [x + 10, 80], S.at(x + 10, 80, 1), S.at(x, 80, 1)], c.ye) + R(x, 80, 10, 18, c.ye) + R(x, 80, 10, 3, shade(c.ye, 1));
+const tape = x => { const a = S.at(x - 4, 82, .08), b = S.at(x + 14, 82, .08), cc = S.at(x + 18, 82, .92), d = S.at(x, 82, .92);
+  const grow = (p, q, k) => [p[0] + (p[0] - q[0]) * k, p[1] + (p[1] - q[1]) * k], mid = S.lerp(a, cc, .5);
+  return S.poly([grow(a, mid, .08), grow(b, mid, .08), grow(cc, mid, .08), grow(d, mid, .08)], '#C4B164') + S.poly([a, b, [b[0], b[1] + 2], [a[0], a[1] + 2]], '#AA9850') + S.poly([a, b, cc, d], '#F6E089') + S.poly([S.lerp(a, d, .15), S.lerp(b, cc, .15), S.lerp(b, cc, .28), S.lerp(a, d, .28)], '#FDF7DE'); };
 const bridgeBase = R(0, 0, 200, 200, c.lb) + ground + pile(22, 'r') + pile(126, 'l');
 
 export const cards = {
   'act-bridge': svg(bridgeBase + paper + car(85, .5, c.or)),
   'step-2': svg(bridgeBase),
-  'step-4': svg(bridgeBase + paper + tape(64) + tape(126)),
+  'step-4': svg(bridgeBase + paper + tape(62) + tape(120)),
   'step-5': svg(bridgeBase + paper + car(32, .45, c.or) + car(66, .45, c.pi) + car(100, .45, c.li) + car(134, .45, c.bl)),
 };
 
@@ -231,41 +247,94 @@ const applyTr = (tr, p) => {
 };
 
 let uid = 0;
-export const cel = (s, { min = 16, key = 'a', bg = null, ground = null } = {}) => {
-  const stack = []; let out = '', last = 0, defs = '';
+const NOSHADOW = /\b(drift|tw|sp|bal|hab|puff|burst|beams|c1|c2|up|bobb2)\b/;
+export const cel = (s, { min = 16, key = 'a', bg = null, groundY = null, sprites = false } = {}) => {
+  const stack = []; let out = '', last = 0;
   const all = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
-  const re = /<g\b([^>]*)>|<\/g>|<(path|rect|circle)\b([^>]*?)\/>/g; let m;
+  let spr = null; const marks = [];
+  const re = /<g\b([^>]*)>|<\/g>|<(path|rect|circle|ellipse)\b([^>]*?)\/>/g; let m;
   while ((m = re.exec(s))) {
     out += s.slice(last, m.index); last = re.lastIndex;
-    if (m[0].startsWith('</g')) { stack.pop(); out += m[0]; continue; }
-    if (m[1] !== undefined) { const t = (m[1].match(/transform="([^"]*)"/) || [])[1] || ''; stack.push(t); out += m[0]; continue; }
+    if (m[0].startsWith('</g')) {
+      const top = stack.pop(); out += m[0];
+      if (spr && top === spr.entry) {
+        const b = spr.b; spr = null;
+        if (b.x1 > b.x0 && b.y1 - b.y0 > 24 && !top.noShadow) marks.push([b, top.at]);
+      }
+      continue;
+    }
+    if (m[1] !== undefined) {
+      const t = (m[1].match(/transform="([^"]*)"/) || [])[1] || '', cl = (m[1].match(/class="([^"]*)"/) || [])[1] || '';
+      const entry = { t, cl, noShadow: NOSHADOW.test(cl) || stack.some(e => e.noShadow) };
+      if (sprites && !spr && /scale\(/.test(t) && !stack.some(e => /scale\(/.test(e.t))) {
+        entry.at = out.length + 1e-9; out += '\u0003' + marks.length + '\u0003'; entry.at = marks.length;
+        spr = { entry, b: { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 } }; marks.push(null);
+      }
+      stack.push(entry); out += m[0]; continue;
+    }
     const tag = m[2], at = m[3]; out += m[0];
     const fill = (at.match(/fill="(#[0-9A-Fa-f]{6})"/) || [])[1];
-    if (!fill || /stroke=|opacity=|transform=/.test(at)) continue;
+    if (!fill || /stroke=|opacity=|transform=|data-n=/.test(at)) continue;
+    const g = k => +((at.match(new RegExp(` ${k}="([-\\d.]+)"`)) || [])[1] || 0);
     let d;
     if (tag === 'path') d = (at.match(/ d="([^"]+)"/) || [])[1];
-    else if (tag === 'rect') { const g = k => +((at.match(new RegExp(` ${k}="([-\\d.]+)"`)) || [])[1] || 0); const x = g('x'), y = g('y'), w = g('width'), h = g('height'); d = `M${x} ${y}H${x + w}V${y + h}H${x}Z`; if (/ rx=/.test(at)) continue; }
-    else { const g = k => +((at.match(new RegExp(` ${k}="([-\\d.]+)"`)) || [])[1] || 0); const cx = g('cx'), cy = g('cy'), r = g('r'); d = `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`; }
+    else if (tag === 'rect') { if (/ rx=/.test(at)) continue; const x = g('x'), y = g('y'), w = g('width'), h = g('height'); d = `M${x} ${y}H${x + w}V${y + h}H${x}Z`; }
+    else if (tag === 'circle') { const cx = g('cx'), cy = g('cy'), r = g('r'); d = `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`; }
+    else { const cx = g('cx'), cy = g('cy'), rx = g('rx'), ry = g('ry'); d = `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`; }
     if (!d) continue;
     const b = pathBox(d); if (!b) continue;
-    const tr = stack.join(' '), k = scaleOf(tr), w = b.x1 - b.x0, h = b.y1 - b.y0, sz = Math.min(w, h) * k;
+    const tr = stack.map(e => e.t).join(' '), k = scaleOf(tr), w = b.x1 - b.x0, h = b.y1 - b.y0, sz = Math.min(w, h) * k;
     const p0 = applyTr(tr, [b.x0, b.y0]), p1 = applyTr(tr, [b.x1, b.y1]);
-    if (w * k < 900 && h * k < 900) { all.x0 = Math.min(all.x0, p0[0], p1[0]); all.x1 = Math.max(all.x1, p0[0], p1[0]); all.y0 = Math.min(all.y0, p0[1], p1[1]); all.y1 = Math.max(all.y1, p0[1], p1[1]); }
-    if (sz < min) continue;
+    const big = w * k > 900 || (w * k >= 180 && h * k >= 180) || (p0[0] <= 0 && p1[0] >= 199 && tag === 'rect');
+    if (!big) for (const B of [all, ...(spr ? [spr.b] : [])]) { B.x0 = Math.min(B.x0, p0[0], p1[0]); B.x1 = Math.max(B.x1, p0[0], p1[0]); B.y0 = Math.min(B.y0, p0[1], p1[1]); B.y1 = Math.max(B.y1, p0[1], p1[1]); }
+    if (sz < min || (w * k >= 180 && h * k >= 180 && w * k < 900)) continue;
     const up = fill.toUpperCase(), dark = up === '#FFFFFF' ? '#E4DBD1' : shade(up, 1), lite = shade(up, -1);
     const off = Math.min(w, h) * .17, rim = Math.min(w, h) * .05, fr = /evenodd/.test(at) ? ' fill-rule="evenodd"' : '';
     const id = `s${key}${uid++}`;
     const mk = (nm, dx, dy) => `<mask id="${nm}" maskUnits="userSpaceOnUse" x="${f(b.x0 - w)}" y="${f(b.y0 - h)}" width="${f(w * 3)}" height="${f(h * 3)}"><path d="${d}" fill="#fff"${fr}/><path d="${d}" transform="translate(${f(dx)} ${f(dy)})" fill="#000"${fr}/></mask>`;
-    // hills and other very wide ground shapes: only a lit rim along the top
     if (w * k > 900) { if (lite !== up) out += mk(id + 'l', 0, 9 / k) + `<path d="${d}" fill="${lite}"${fr} mask="url(#${id}l)"/>`; continue; }
     out += mk(id + 'd', -off, -off) + `<path d="${d}" fill="${dark}"${fr} mask="url(#${id}d)"/>`;
     if (lite !== up) out += mk(id + 'l', rim, rim) + `<path d="${d}" fill="${lite}"${fr} mask="url(#${id}l)"/>`;
   }
   out += s.slice(last);
-  // a soft-edged-free ground shadow under the whole picture
+  // characters and props: a crisp ground shadow under their feet
+  out = out.replace(/\u0003(\d+)\u0003/g, (q, n) => {
+    const v = marks.find(x => x && x[1] === +n); if (!v) return '';
+    const b = v[0], w = b.x1 - b.x0, cx = (b.x0 + b.x1) / 2;
+    return `<ellipse cx="${f(cx)}" cy="${f(b.y1)}" rx="${f(w * .36)}" ry="${f(Math.max(3, w * .07))}" fill="#231F20" opacity=".12"/>`;
+  });
+  // one ground shadow under the whole picture
   if (bg && all.x1 > all.x0) {
-    const cx = (all.x0 + all.x1) / 2, rx = (all.x1 - all.x0) * .42, cy = all.y1;
-    out = out.replace(/(<svg[^>]*>)/, `$1<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(Math.max(5, rx * .16))}" fill="${shade(bg.toUpperCase(), 1)}"/>`);
+    const cx = (all.x0 + all.x1) / 2, rx = (all.x1 - all.x0) * .42, cy = groundY !== null ? Math.min(all.y1, groundY) - 3 : all.y1;
+    const el = `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(Math.max(5, rx * .16))}" fill="${shade(bg.toUpperCase(), 1)}" data-n="1"/>`;
+    const fullBg = out.match(/^(<svg[^>]*>)(<rect x="0" y="0" width="200" height="200" fill="[^"]+"\/>)?((?:<rect x="0" y="[\d.]+" width="200"[^>]*\/>)*)/);
+    out = out.replace(fullBg[0], fullBg[0] + el);
   }
   return out;
 };
+
+// Any 200 x 200 card picture: the ground becomes a table top, blocks get tops and sides,
+// sticks and tubes get thickness, every shape gets the two-tone shading and a ground shadow.
+export const card3d = (svgStr, key) => svgStr.replace(/^(<svg[^>]*>)(.*)<\/svg>$/s, (all, open, body) => {
+  let bgc = (body.match(/^<rect x="0" y="0" width="200" height="200" fill="(#[0-9A-F]{6})"\/>/i) || [])[1] || null, groundY = null, gc = null;
+  body = body.replace(new RegExp(`<rect x="0" y="${num}" width="200" height="${num}" fill="(#[0-9A-F]{6})"/>`, 'g'), (m, y, h, col) => {
+    y = +y; if (y < 90) return m; if (groundY === null) { groundY = y; gc = col; }
+    const yb = y + (S.vy - y) * S.t, top = col === '#71B2F1' ? '#C4E0FD' : shade(col, -1);
+    return `<rect x="0" y="${f(yb)}" width="200" height="${f(y - yb)}" fill="${top}" data-n="1"/><rect x="0" y="${y}" width="200" height="${h}" fill="${col}" data-n="1"/>`;
+  });
+  // blocks (plain rectangles) stand up with a lit top and a shaded side
+  let depth = 0;
+  body = body.replace(/<g\b[^>]*>|<\/g>|<rect x="(-?[\d.]+)" y="(-?[\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="(#[0-9A-Fa-f]{6})"\/>/g, (m, x, y, w, h, col) => {
+    if (m.startsWith('<g')) { depth++; return m; } if (m === '</g>') { depth--; return m; }
+    if (depth) return m; x = +x; y = +y; w = +w; h = +h;
+    if (w >= 199 || w < 8 || h < 8 || (x === 0 && y === 0)) return m;
+    const mini = cam(100, -70, .1);
+    return mini.block(x, x + w, y, y + h, col, x + w / 2 < 100 ? 'r' : 'l');
+  });
+  // sticks, tubes, strings: a darker copy underneath gives them thickness
+  body = body.replace(/<path d="([^"]+)" stroke="(#[0-9A-Fa-f]{6})"([^>]*?)\/>/g, (m, d, st, rest) => {
+    if (/fill="#/.test(rest)) return m;
+    return `<path d="${d}" stroke="${shade(st.toUpperCase(), 2)}"${rest} transform="translate(0 4)"/>` + m;
+  });
+  return cel(open + body + '</svg>', { key, bg: groundY !== null ? gc : bgc, groundY, min: 12, sprites: true });
+});
