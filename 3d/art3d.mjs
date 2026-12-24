@@ -200,3 +200,72 @@ export const streamScene = (s, W, t = .1, vy = -300) => {
   s = settle(s, C, (x, y) => tops.some(tp => Math.abs(y - tp.y) < 12 && (tp.left ? x < tp.xi + 20 : x > tp.xi - 20)) || (tops.length && Math.abs(y - tops[0].y) < 14));
   return s;
 };
+
+// ---- clean two-tone shading (Duolingo-style) for icons and scenery ----
+// Every big enough shape keeps its exact outline and gets: a darker side on the bottom-right
+// and a thin lighter rim on the top-left. Crisp edges, no blur, no gradients.
+const pathBox = d => {
+  const tk = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) || [];
+  let i = 0, cmd = '', x = 0, y = 0, sx = 0, sy = 0; const xs = [], ys = [];
+  const n = () => +tk[i++], add = (a, b) => { xs.push(a); ys.push(b); };
+  while (i < tk.length) {
+    if (/[a-zA-Z]/.test(tk[i])) cmd = tk[i++];
+    const rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase();
+    if (C === 'Z') { x = sx; y = sy; continue; }
+    if (C === 'M' || C === 'L' || C === 'T') { let a = n(), b = n(); if (rel) { a += x; b += y; } x = a; y = b; add(x, y); if (C === 'M') { sx = x; sy = y; cmd = rel ? 'l' : 'L'; } }
+    else if (C === 'H') { let a = n(); x = rel ? x + a : a; add(x, y); }
+    else if (C === 'V') { let b = n(); y = rel ? y + b : b; add(x, y); }
+    else if (C === 'C' || C === 'S' || C === 'Q') { const k = C === 'C' ? 3 : 2; for (let j = 0; j < k; j++) { let a = n(), b = n(); if (rel) { a += x; b += y; } add(a, b); if (j === k - 1) { x = a; y = b; } } }
+    else if (C === 'A') { const rx = n(), ry = n(); n(); n(); n(); let a = n(), b = n(); if (rel) { a += x; b += y; } add(x - rx, y - ry); add(x + rx, y + ry); x = a; y = b; add(x, y); }
+    else i++;
+  }
+  if (!xs.length) return null;
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+};
+const scaleOf = tr => { let k = 1; (tr.match(/scale\(([-\d.e]+)/g) || []).forEach(m => k *= Math.abs(+m.slice(6))); return k; };
+// apply "translate(a b) scale(k) ..." chains (rotations ignored) to a point
+const applyTr = (tr, p) => {
+  const ops = [...tr.matchAll(/(translate|scale)\(([^)]*)\)/g)].map(m => [m[1], m[2].trim().split(/[ ,]+/).map(Number)]);
+  for (let j = ops.length - 1; j >= 0; j--) { const [o, v] = ops[j]; if (o === 'translate') p = [p[0] + v[0], p[1] + (v[1] || 0)]; else p = [p[0] * v[0], p[1] * (v[1] ?? v[0])]; }
+  return p;
+};
+
+let uid = 0;
+export const cel = (s, { min = 16, key = 'a', bg = null, ground = null } = {}) => {
+  const stack = []; let out = '', last = 0, defs = '';
+  const all = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 };
+  const re = /<g\b([^>]*)>|<\/g>|<(path|rect|circle)\b([^>]*?)\/>/g; let m;
+  while ((m = re.exec(s))) {
+    out += s.slice(last, m.index); last = re.lastIndex;
+    if (m[0].startsWith('</g')) { stack.pop(); out += m[0]; continue; }
+    if (m[1] !== undefined) { const t = (m[1].match(/transform="([^"]*)"/) || [])[1] || ''; stack.push(t); out += m[0]; continue; }
+    const tag = m[2], at = m[3]; out += m[0];
+    const fill = (at.match(/fill="(#[0-9A-Fa-f]{6})"/) || [])[1];
+    if (!fill || /stroke=|opacity=|transform=/.test(at)) continue;
+    let d;
+    if (tag === 'path') d = (at.match(/ d="([^"]+)"/) || [])[1];
+    else if (tag === 'rect') { const g = k => +((at.match(new RegExp(` ${k}="([-\\d.]+)"`)) || [])[1] || 0); const x = g('x'), y = g('y'), w = g('width'), h = g('height'); d = `M${x} ${y}H${x + w}V${y + h}H${x}Z`; if (/ rx=/.test(at)) continue; }
+    else { const g = k => +((at.match(new RegExp(` ${k}="([-\\d.]+)"`)) || [])[1] || 0); const cx = g('cx'), cy = g('cy'), r = g('r'); d = `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`; }
+    if (!d) continue;
+    const b = pathBox(d); if (!b) continue;
+    const tr = stack.join(' '), k = scaleOf(tr), w = b.x1 - b.x0, h = b.y1 - b.y0, sz = Math.min(w, h) * k;
+    const p0 = applyTr(tr, [b.x0, b.y0]), p1 = applyTr(tr, [b.x1, b.y1]);
+    if (w * k < 900 && h * k < 900) { all.x0 = Math.min(all.x0, p0[0], p1[0]); all.x1 = Math.max(all.x1, p0[0], p1[0]); all.y0 = Math.min(all.y0, p0[1], p1[1]); all.y1 = Math.max(all.y1, p0[1], p1[1]); }
+    if (sz < min) continue;
+    const up = fill.toUpperCase(), dark = up === '#FFFFFF' ? '#E4DBD1' : shade(up, 1), lite = shade(up, -1);
+    const off = Math.min(w, h) * .17, rim = Math.min(w, h) * .05, fr = /evenodd/.test(at) ? ' fill-rule="evenodd"' : '';
+    const id = `s${key}${uid++}`;
+    const mk = (nm, dx, dy) => `<mask id="${nm}" maskUnits="userSpaceOnUse" x="${f(b.x0 - w)}" y="${f(b.y0 - h)}" width="${f(w * 3)}" height="${f(h * 3)}"><path d="${d}" fill="#fff"${fr}/><path d="${d}" transform="translate(${f(dx)} ${f(dy)})" fill="#000"${fr}/></mask>`;
+    // hills and other very wide ground shapes: only a lit rim along the top
+    if (w * k > 900) { if (lite !== up) out += mk(id + 'l', 0, 9 / k) + `<path d="${d}" fill="${lite}"${fr} mask="url(#${id}l)"/>`; continue; }
+    out += mk(id + 'd', -off, -off) + `<path d="${d}" fill="${dark}"${fr} mask="url(#${id}d)"/>`;
+    if (lite !== up) out += mk(id + 'l', rim, rim) + `<path d="${d}" fill="${lite}"${fr} mask="url(#${id}l)"/>`;
+  }
+  out += s.slice(last);
+  // a soft-edged-free ground shadow under the whole picture
+  if (bg && all.x1 > all.x0) {
+    const cx = (all.x0 + all.x1) / 2, rx = (all.x1 - all.x0) * .42, cy = all.y1;
+    out = out.replace(/(<svg[^>]*>)/, `$1<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(Math.max(5, rx * .16))}" fill="${shade(bg.toUpperCase(), 1)}"/>`);
+  }
+  return out;
+};

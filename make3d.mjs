@@ -2,7 +2,7 @@
 // The 3D pictures are drawn here, at build time, so every screen opens already in 3D.
 // Run after build.mjs:  node make3d.mjs
 import fs from 'fs';
-import { bridgeScene, streamScene, cards, option } from './3d/art3d.mjs';
+import { bridgeScene, streamScene, cards, option, cel } from './3d/art3d.mjs';
 const D = new URL('./', import.meta.url);
 let s = fs.readFileSync(new URL('index.html', D), 'utf8');
 
@@ -31,6 +31,12 @@ for (const k of ['mstory', 'mres']) {
 }
 A.obj['act-stream'] = inner(A.obj['act-stream'], b => streamScene(b, 200, .17, -70));
 for (const k of ['stones', 'raft', 'plank']) A.opt[k] = inner(A.opt[k], b => streamScene(b, 200, .17, -70));
+
+// The pictures in the round buttons (Home, Explorers) and the scenery: clean two-tone shading, a ground shadow.
+for (const k of ['explorers', 'discover', 'create', 'stories', 'club', 'roam', 'science', 'build', 'math', 'world', 'nature', 'body'])
+  A.obj[k] = cel(A.obj[k], { key: k, bg: ['create', 'roam', 'build', 'world', 'nature'].includes(k) ? A.bg[k] : null });
+for (const k of ['left', 'right', 'cloud', 'cloudW', 'trail', 'yard', 'desk', 'balloon'])
+  if (A.scene[k]) A.scene[k] = cel(A.scene[k], { key: 'sc' + k, min: 10 });
 
 s = s.slice(0, i) + JSON.stringify(A) + s.slice(j);
 s = s.replace('<title>ICA OLA tablet app</title>', '<title>ICA OLA tablet app, with perspective</title>')

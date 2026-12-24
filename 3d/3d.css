@@ -38,3 +38,6 @@
 .disc[style*="#FFFFFF" i],.disc[style*="#fff" i],.add .disc{--lc:#E4DBD1}
 
 @media (prefers-reduced-motion:reduce){.round,.next,.did,.lbtn,.go .play,.sx .pill,.seeall,.pick .disc{transition:none}}
+
+/* The rolling hill gets a lit rim along its top, so it reads as a rounded mound. */
+.hill{box-shadow:inset 0 1.4vh 0 #EAF2C6}
