@@ -19,11 +19,14 @@
 .round:active,.next:active,.did:active,.lbtn:active,.go:active .play,.sx .pill:active,.seeall:active{
   translate:0 calc(var(--lip) - 1px);box-shadow:0 1px 0 var(--lc)}
 
-/* The big choice circles (Who's playing, Home, Explorers) are buttons too: a thicker edge, nothing else. */
-.pick .disc{--lip:clamp(7px,1vw,10px);--lc:#E4DBD1;box-shadow:0 var(--lip) 0 var(--lc);
-  transition:translate .1s ease,box-shadow .1s ease,transform .25s cubic-bezier(.3,1.6,.5,1)}
-.pick:active .disc,.pick.hit .disc{translate:0 calc(var(--lip) - 2px);box-shadow:0 2px 0 var(--lc)}
-.me .disc{box-shadow:0 4px 0 var(--lc,#E4DBD1)}
+/* Every circle (Who's playing, Home, Explorers, My Journey, Switch, the small face at the top) is one solid circle:
+   no second circle under it. Its depth is a soft, blurred inner shadow along the bottom, in the circle's own darker colour,
+   and one small oval of light near the top-left, like a glossy sphere. */
+.disc{position:relative;isolation:isolate;--lc:#E4DBD1}
+.me .disc{--d:64px}
+.disc::before,.disc::after{content:"";position:absolute;pointer-events:none;z-index:2;border-radius:50%}
+.disc::before{inset:0;box-shadow:inset 0 calc(var(--d,120px)*-.075) calc(var(--d,120px)*.09) var(--lc)}
+.disc::after{left:17%;top:8%;width:30%;height:14%;background:rgba(255,255,255,.34);transform:rotate(-26deg);filter:blur(.5px)}
 /* each circle's edge is its own colour, two steps darker on its ramp */
 .disc[style*="#E26B2F" i]{--lc:#A24106}
 .disc[style*="#F6E089" i]{--lc:#C4B164}
@@ -37,13 +40,8 @@
 .disc[style*="#F5A442" i]{--lc:#C5581F}
 .disc[style*="#FFFFFF" i],.disc[style*="#fff" i],.add .disc{--lc:#E4DBD1}
 
-@media (prefers-reduced-motion:reduce){.round,.next,.did,.lbtn,.go .play,.sx .pill,.seeall,.pick .disc{transition:none}}
+@media (prefers-reduced-motion:reduce){.round,.next,.did,.lbtn,.go .play,.sx .pill,.seeall{transition:none}}
 
 /* The rolling hill gets a lit rim along its top, so it reads as a rounded mound. */
 .hill{box-shadow:inset 0 1.4vh 0 #EAF2C6}
 
-/* Glass: every circle you can tap has one soft oval of light near its top-left, like a glossy sphere. */
-.pick .disc{position:relative;isolation:isolate}
-.pick .disc::after{content:"";position:absolute;pointer-events:none;z-index:2;
-  left:11%;top:4%;width:44%;height:21%;border-radius:50%;
-  background:rgba(255,255,255,.34);transform:rotate(-24deg);filter:blur(.6px)}

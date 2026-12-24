@@ -3,7 +3,7 @@
 // Run after build.mjs:  node make3d.mjs
 import fs from 'fs';
 import { bridgeScene, streamScene, cards, option, cel, card3d } from './3d/art3d.mjs';
-import { items as items3d, lay, table, toybox } from './3d/items3d.mjs';
+import { items as items3d, lay, table, toybox, icons } from './3d/items3d.mjs';
 const D = new URL('./', import.meta.url);
 let s = fs.readFileSync(new URL('index.html', D), 'utf8');
 
@@ -35,7 +35,7 @@ for (const k of ['stones', 'raft', 'plank']) A.opt[k] = inner(A.opt[k], b => str
 
 // The pictures in the round buttons (Home, Explorers) and the scenery: clean two-tone shading, a ground shadow.
 for (const k of ['explorers', 'discover', 'create', 'stories', 'club', 'roam', 'science', 'build', 'math', 'world', 'nature', 'body'])
-  A.obj[k] = cel(A.obj[k], { key: k, bg: ['create', 'roam', 'build', 'world', 'nature'].includes(k) ? A.bg[k] : null });
+  A.obj[k] = icons[k] ? icons[k](A.obj[k]) : cel(A.obj[k], { key: k, bg: ['create', 'roam', 'build', 'world', 'nature'].includes(k) ? A.bg[k] : null });
 // Every other activity picture gets the same depth as the paper bridge one.
 for (const k of Object.keys(A.obj)) if (/^(act-|step-)/.test(k) && !(k in cards) && k !== 'act-stream') A.obj[k] = card3d(A.obj[k], k);
 // Scenery, characters, profile faces, things-you-need pictures and every scene: two-tone shading,

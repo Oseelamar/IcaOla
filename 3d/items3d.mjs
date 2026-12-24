@@ -79,3 +79,34 @@ export const toybox = () => { const S = scene({ cx: 0, cy: 12, s: 1, pitch: 50, 
   toyCar(S, [-34, 4, 2], 14, '#E26B2F'); toyCar(S, [38, 4, 6], -24, '#F08F92');
   S.box(-w, w, 0, h, -d, -d + t, '#003F85', { bias: -30 });
   return S.draw(); };
+
+// Circle pictures that read better as real solid things.
+const thick = (body, col, dx = 0, dy = 7) => `<g transform="translate(${dx} ${dy})">${body.replace(/fill="#[0-9A-Fa-f]{6}"/g, `fill="${col}"`)}</g>`;
+export const icons = {
+  // Build: two blocks with a third on top and a roof, as real blocks seen a little from above.
+  build: () => { const S = scene({ cx: 100, cy: 150, pitch: 26, yaw: -28, s: .95 });
+    S.shadow([0, 0, 0], 72, 44, { op: .1 });
+    S.box(-56, -2, 0, 54, -27, 27, '#E26B2F'); S.box(2, 56, 0, 54, -27, 27, '#71B2F1');
+    S.box(-27, 27, 54, 108, -25, 25, '#BCCE17');
+    const top = 144, b = [[-27, 108, -25], [27, 108, -25], [27, 108, 25], [-27, 108, 25]], apex = [0, top, 0];
+    const rc = ['#F08F92', '#D6777A', '#F08F92', '#F6B2B4']; for (let i = 0; i < 4; i++) S.face([b[i], b[(i + 1) % 4], apex], rc[i], { bias: 400, cull: false, fixed: true });
+    return svg(S.draw()); },
+  // Body & Me: the hand as a thick cut-out: its own colour on top, a darker edge below, a soft shadow under it.
+  body: o => { const b = inner(o);
+    return svg(`<ellipse cx="102" cy="176" rx="46" ry="7" fill="#231F20" opacity=".1"/>${thick(b, '#C76F72', 0, 6)}${b}` +
+      `<path d="M77 64V108" stroke="#F7B6B8" stroke-width="4" stroke-linecap="round" opacity=".9" data-n="1"/>`); },
+  // Science Lab: a glass tube with a lit stripe, a liquid surface, a round cap, and depth along its side.
+  science: () => svg(`<ellipse cx="104" cy="170" rx="34" ry="6" fill="#231F20" opacity=".1"/>
+<g transform="rotate(-24 100 100)">
+<path d="M86 48H122V138A18 18 0 0 1 86 138Z" fill="#E4DBD1"/>
+<path d="M82 44H118V138A18 18 0 0 1 82 138Z" fill="#FFFFFF"/>
+<path d="M82 100H118V138A18 18 0 0 1 82 138Z" fill="#BCCE17"/>
+<ellipse cx="100" cy="100" rx="18" ry="4.5" fill="#D8E595"/>
+<rect x="88" y="52" width="5" height="78" rx="2.5" fill="#FFFFFF" opacity=".75"/>
+<rect x="74" y="36" width="52" height="12" fill="#002049"/>
+<ellipse cx="100" cy="36" rx="26" ry="5" fill="#38649F"/>
+<path d="M74 48a26 5 0 0 0 52 0Z" fill="#002049"/>
+</g>
+<path d="M132 60a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM137 60a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z" fill="#FFFFFF" fill-rule="evenodd"/>
+<path d="M146 92a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z" fill="#FFFFFF"/>`),
+};
