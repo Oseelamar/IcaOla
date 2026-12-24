@@ -3,6 +3,7 @@
 // Run after build.mjs:  node make3d.mjs
 import fs from 'fs';
 import { bridgeScene, streamScene, cards, option, cel, card3d } from './3d/art3d.mjs';
+import { items as items3d, lay, table, toybox } from './3d/items3d.mjs';
 const D = new URL('./', import.meta.url);
 let s = fs.readFileSync(new URL('index.html', D), 'utf8');
 
@@ -41,7 +42,15 @@ for (const k of Object.keys(A.obj)) if (/^(act-|step-)/.test(k) && !(k in cards)
 // characters and props get a ground shadow.
 for (const k of Object.keys(A.scene)) A.scene[k] = cel(A.scene[k], { key: 'sc' + k, min: 10, sprites: !/^(cloud|cloudW|rays|raysW|raysO|beams|spark|star5|bunting|rb_)/.test(k) });
 for (const k of Object.keys(A.face)) A.face[k] = cel(A.face[k], { key: 'f' + k });
-for (const k of Object.keys(A.items)) A.items[k] = cel(A.items[k], { key: 'it' + k, min: 12 });
+const TOP = new Set();
+for (const k in items3d) if (A.items[k]) { A.items[k] = items3d[k](); TOP.add(k); }
+for (const k of ['clips', 'news', 'foil', 'sticks']) if (A.items[k]) { A.items[k] = lay(A.items[k]); TOP.add(k); }
+for (const k of Object.keys(A.items)) if (!TOP.has(k)) A.items[k] = cel(A.items[k], { key: 'it' + k, min: 12 });
+// Before you start: the table and the toy box, seen from above
+for (const v of ['wide', 'tall']) { let r = A.stage.ready && A.stage.ready[v]; if (typeof r !== 'string') continue;
+  r = r.replace(/(<g class="dt"><g transform="[^"]*">)<rect x="-104"[^>]*\/><rect x="-88"[^>]*\/><rect x="72"[^>]*\/>/, (m, a) => a + table());
+  r = r.replace(/(<g class="db"><g transform="[^"]*">)[\s\S]*?rx="16" stroke="#003F85" stroke-width="12" fill="none"\/>/, (m, a) => a + toybox());
+  A.stage.ready[v] = r; }
 for (const k of Object.keys(A.opt)) A.opt[k] = cel(A.opt[k], { key: 'o' + k, min: 12, sprites: true });
 for (const k of Object.keys(A.stage)) for (const v of ['wide', 'tall']) if (typeof A.stage[k][v] === 'string') A.stage[k][v] = cel(A.stage[k][v], { key: 'st' + k + v[0], min: 18, sprites: true });
 for (const k of ['leap', 'bridge', 'star', 'swap']) if (typeof A[k] === 'string') A[k] = cel(A[k], { key: k, min: 12, sprites: true });
