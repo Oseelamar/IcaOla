@@ -42,6 +42,8 @@ const lip = root => [...root.querySelectorAll(LIPPED), ...root.querySelectorAll(
   if (el.dataset.lip) return;
   if (!el.matches(LIPPED)) { if (!rgb(getComputedStyle(el).backgroundColor)) return; el.classList.add('lp3'); }
   el.dataset.lip = 1;
+  // highlights need a positioned parent; never change one that is already placed by the prototype
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
   let bg = getComputedStyle(el).backgroundColor;
   if (!rgb(bg)) bg = getComputedStyle(el.parentElement).backgroundColor;
   el.style.setProperty('--lc', darker(rgb(bg) ? bg : '#ffffff') || '#E4D5C5');
@@ -65,8 +67,12 @@ const shape = (svg, depth) => {
     let b; try { b = el.getBBox(); } catch (e) { continue; }
     if (!b.width || !b.height) continue;
     // a shape's size on the artwork, in viewBox units (approximate: includes its own scale)
-    const m = el.getCTM && el.getCTM(), r = svg.getCTM && svg.getCTM();
-    const k = m && r ? Math.hypot(m.a, m.b) / Math.hypot(r.a, r.b) : 1;
+    // (uses the drawing's own transform attributes, so entrance animations don't fool it)
+    let k = 1;
+    for (let p = el; p && p !== svg; p = p.parentNode) {
+      const t = p.transform && p.transform.baseVal && p.transform.baseVal.consolidate();
+      if (t) k *= Math.hypot(t.matrix.a, t.matrix.b);
+    }
     const w = b.width * k, h = b.height * k;
     // skip full backgrounds and hair-thin pieces
     if (w > W * .92 && h > H * .92) continue;
@@ -119,7 +125,10 @@ addEventListener('pointermove', e => {
 // Apply to whatever the prototype draws, now and on every new screen.
 const app = document.getElementById('app') || document.body;
 let queued = false;
-const run = () => { queued = false; lip(document); art(document); };
+const run = () => {
+  queued = false; lip(document); art(document);
+  document.querySelectorAll('.pick').forEach(p => { if (!p.dataset.pos) { p.dataset.pos = 1; if (getComputedStyle(p).position === 'static') p.style.position = 'relative'; } });
+};
 new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true });
 run(); setInterval(run, 1200);
 }
