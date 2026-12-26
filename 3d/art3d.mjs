@@ -338,3 +338,6 @@ export const card3d = (svgStr, key) => svgStr.replace(/^(<svg[^>]*>)(.*)<\/svg>$
   });
   return cel(open + body + '</svg>', { key, bg: groundY !== null ? gc : bgc, groundY, min: 12, sprites: true });
 });
+
+// shared pieces of the paper bridge card pictures, for bridge3d.mjs
+export const bits = { S, pile, ground, R, c, svg, tape, paper, bridgeBase };

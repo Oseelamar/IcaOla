@@ -3,6 +3,7 @@
 // Run after build.mjs:  node make3d.mjs
 import fs from 'fs';
 import { bridgeScene, streamScene, cards, option, cel, card3d } from './3d/art3d.mjs';
+import { bridgeOpts, bridgeCards, whyScene, printScene } from './3d/bridge3d.mjs';
 import { items as items3d, lay, table, toybox, icons, bridgeCar } from './3d/items3d.mjs';
 const D = new URL('./', import.meta.url);
 let s = fs.readFileSync(new URL('index.html', D), 'utf8');
@@ -18,16 +19,19 @@ for (; j < s.length; j++) {
 const A = JSON.parse(s.slice(i, j));
 const inner = (svg, fn) => svg.replace(/>(.*)<\/svg>/s, (m, b) => '>' + fn(b) + '</svg>');
 
-// The paper bridge: books with covers, spines and page edges; paper you can see is folded.
-for (const k of ['meet', 'guess', 'result']) {
-  // the toy cars on the bridge become real 3D toy cars
+// every flat toy car in every scene becomes a real 3D toy car
+for (const k of Object.keys(A.stage)) {
   for (const [v, W] of [['wide', 1194], ['tall', 640]]) A.stage[k][v] = A.stage[k][v].replace(/(<g transform="translate\(([-\d.]+) [-\d.]+\) scale\([\d.]+\)">)<path d="M-26 -40A26 26 0 0 1 26 -40Z" fill="(#[0-9A-Fa-f]{6})"[\s\S]*?<\/g>/g,
     (m, open, x, col) => open + bridgeCar(col, Math.max(-16, Math.min(16, (x / W - .5) * -40))) + '</g>');
-  A.stage[k].wide = bridgeScene(A.stage[k].wide, 1194, .1, -250);
+}
+A.stage.print.wide = printScene(A.stage.print.wide); A.stage.print.tall = printScene(A.stage.print.tall);
+A.stage.why.wide = whyScene(A.stage.why.wide, 1194); A.stage.why.tall = whyScene(A.stage.why.tall, 640);
+// The paper bridge: books with covers, spines and page edges; paper you can see is folded.
+for (const k of ['meet', 'guess', 'result']) {
+A.stage[k].wide = bridgeScene(A.stage[k].wide, 1194, .1, -250);
   A.stage[k].tall = bridgeScene(A.stage[k].tall, 640, .07, -250);
 }
 Object.assign(A.obj, cards);
-for (const k of ['flat', 'bent', 'fell', 'folds', 'two', 'gap']) A.opt[k] = option(A.opt[k]);
 // The dog's stream: grassy banks with a cliff down to water that runs back.
 for (const k of ['mstory', 'mres']) {
   A.stage[k].wide = streamScene(A.stage[k].wide, 1194);
@@ -49,6 +53,9 @@ const TOP = new Set();
 for (const k in items3d) if (A.items[k]) { A.items[k] = items3d[k](); TOP.add(k); }
 for (const k of ['clips', 'news', 'foil', 'sticks']) if (A.items[k]) { A.items[k] = lay(A.items[k]); TOP.add(k); }
 for (const k of Object.keys(A.items)) if (!TOP.has(k)) A.items[k] = cel(A.items[k], { key: 'it' + k, min: 12 });
+// Paper bridge small pictures: one look everywhere (drawn last so nothing else touches them)
+for (const k in bridgeOpts) A.opt[k] = bridgeOpts[k]();
+for (const k in bridgeCards) A.obj[k] = bridgeCards[k]();
 // Before you start: the table and the toy box, seen from above
 for (const v of ['wide', 'tall']) { let r = A.stage.ready && A.stage.ready[v]; if (typeof r !== 'string') continue;
   r = r.replace(/(<g class="dt"><g transform="[^"]*">)<rect x="-104"[^>]*\/><rect x="-88"[^>]*\/><rect x="72"[^>]*\/>/, (m, a) => a + table());
