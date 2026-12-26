@@ -110,3 +110,8 @@ export const icons = {
 <path d="M132 60a10 10 0 1 0 20 0a10 10 0 1 0 -20 0ZM137 60a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z" fill="#FFFFFF" fill-rule="evenodd"/>
 <path d="M146 92a6 6 0 1 0 12 0a6 6 0 1 0 -12 0Z" fill="#FFFFFF"/>`),
 };
+
+// A toy car for the big bridge scenes: drawn in the old car's place (wheels on y = 0, about 96 long),
+// seen a little from above like the books and paper, turned slightly toward the middle of the screen.
+export const bridgeCar = (col, yaw = 0) => { const S = scene({ cx: 0, cy: 0, s: 1.6, pitch: 22, yaw });
+  toyCar(S, [0, 0, 0], 0, col); return S.draw(); };

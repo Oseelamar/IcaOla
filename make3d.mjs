@@ -3,7 +3,7 @@
 // Run after build.mjs:  node make3d.mjs
 import fs from 'fs';
 import { bridgeScene, streamScene, cards, option, cel, card3d } from './3d/art3d.mjs';
-import { items as items3d, lay, table, toybox, icons } from './3d/items3d.mjs';
+import { items as items3d, lay, table, toybox, icons, bridgeCar } from './3d/items3d.mjs';
 const D = new URL('./', import.meta.url);
 let s = fs.readFileSync(new URL('index.html', D), 'utf8');
 
@@ -20,6 +20,9 @@ const inner = (svg, fn) => svg.replace(/>(.*)<\/svg>/s, (m, b) => '>' + fn(b) + 
 
 // The paper bridge: books with covers, spines and page edges; paper you can see is folded.
 for (const k of ['meet', 'guess', 'result']) {
+  // the toy cars on the bridge become real 3D toy cars
+  for (const [v, W] of [['wide', 1194], ['tall', 640]]) A.stage[k][v] = A.stage[k][v].replace(/(<g transform="translate\(([-\d.]+) [-\d.]+\) scale\([\d.]+\)">)<path d="M-26 -40A26 26 0 0 1 26 -40Z" fill="(#[0-9A-Fa-f]{6})"[\s\S]*?<\/g>/g,
+    (m, open, x, col) => open + bridgeCar(col, Math.max(-16, Math.min(16, (x / W - .5) * -40))) + '</g>');
   A.stage[k].wide = bridgeScene(A.stage[k].wide, 1194, .1, -250);
   A.stage[k].tall = bridgeScene(A.stage[k].tall, 640, .07, -250);
 }

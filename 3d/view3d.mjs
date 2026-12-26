@@ -69,12 +69,34 @@ export const scene = ({ cx = 100, cy = 130, s = 1, pitch = 52, yaw = -24 } = {})
   return { P, face, box, cyl, flat, shadow, draw, frame };
 };
 
-// A toy car, about 64 long, standing at `at`, facing yaw `a`.
+// A toy car, about 64 long, standing at `at`, facing yaw `a` (its nose points to +x).
+// Body with rounded-off ends, a cabin with a sloped windscreen and windows, bumpers, lights and wheels with hubs.
 export const toyCar = (S, at, a, col) => {
   S.shadow([at[0], 0, at[2]], 36, 18, { a });
-  const o = { at, a };
-  S.box(-30, 30, 5, 18, -14, 14, col, o);
-  S.box(-14, 14, 18, 30, -12, 12, col, { ...o, cols: { front: '#DFEFFF', back: '#DFEFFF', left: '#DFEFFF', right: '#DFEFFF' }, fixed: { front: true, back: true, left: true, right: true } });
-  S.box(-13, 13, 29.9, 31, -11, 11, col, { ...o, bias: 1 });
-  for (const [x, z] of [[-18, -17], [18, -17], [-18, 12], [18, 12]]) S.cyl([x, 8, z], 8, 5, '#003F85', { axis: 'z', at, a, n: 24, cap: '#38649F' });
+  const o = { at, a }, T = S.frame(at, a), p = (x, y, z) => T([x, y, z]);
+  const glass = '#DFEFFF', glassLit = '#F2F8FF', dark = '#002049';
+  // body: a box, with the top edge of each end bevelled off so it isn't a brick
+  S.box(-30, 30, 6, 15, -14, 14, col, o);
+  S.face([p(30, 15, -14), p(30, 15, 14), p(26, 19, 14), p(26, 19, -14)].reverse(), col, {});
+  S.face([p(-30, 15, 14), p(-30, 15, -14), p(-27, 19, -14), p(-27, 19, 14)].reverse(), col, {});
+  S.box(-27, 26, 15, 19, -14, 14, col, o);
+  // cabin: sloped windscreen at the front, upright back window, glass all round, roof in the car colour
+  const zc = 11.5, b0 = -17, b1 = 15, t0 = -12, t1 = 6, yb = 19, yt = 31;
+  const cab = (z) => [p(b0, yb, z), p(b1, yb, z), p(t1, yt, z), p(t0, yt, z)];
+  S.face(cab(-zc), glass, { fixed: true, cull: false, bias: 1 });                                // side window, near
+  S.face(cab(zc), glass, { fixed: true, cull: false, bias: -3 });                       // side window, far
+  S.face([p(b1, yb, -zc), p(b1, yb, zc), p(t1, yt, zc), p(t1, yt, -zc)].reverse(), glassLit, { fixed: true }); // windscreen
+  S.face([p(b0, yb, zc), p(b0, yb, -zc), p(t0, yt, -zc), p(t0, yt, zc)].reverse(), glass, { fixed: true });    // back window
+  S.face([p(t0, yt, -zc), p(t1, yt, -zc), p(t1, yt, zc), p(t0, yt, zc)].reverse(), col, {});                    // roof
+  // the pillar between the side windows
+  S.face([p(-1.5, yb, -zc - .2), p(1.5, yb, -zc - .2), p(-1.5 + 4.5, yt, -zc - .2), p(-1.5 + 1.5, yt, -zc - .2)].reverse(), col, { fixed: true, bias: 2 });
+  // bumpers and lights
+  S.box(29.5, 32, 5, 9, -13, 13, '#E4DBD1', o); S.box(-32, -29.5, 5, 9, -13, 13, '#E4DBD1', o);
+  S.box(30, 30.8, 11, 14, -12, -7, '#F6E089', { ...o, bias: 1 }); S.box(30, 30.8, 11, 14, 7, 12, '#F6E089', { ...o, bias: 1 });
+  S.box(-30.8, -30, 11, 14, -12, -8, '#E26B2F', { ...o, bias: 1 }); S.box(-30.8, -30, 11, 14, 8, 12, '#E26B2F', { ...o, bias: 1 });
+  // wheels with light hubs
+  for (const [x, z] of [[-18, -17.5], [18, -17.5], [-18, 12.5], [18, 12.5]]) {
+    S.cyl([x, 8, z], 8, 5, dark, { axis: 'z', at, a, n: 28, cap: '#003F85' });
+    S.cyl([x, 8, z < 0 ? z - .6 : z + 5], 3.6, .6, '#B7C9E2', { axis: 'z', at, a, n: 18, cap: '#B7C9E2', capFixed: true, bias: 1 });
+  }
 };
