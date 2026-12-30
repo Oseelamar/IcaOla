@@ -69,39 +69,39 @@
     p.style.bottom = ((ICA_SCENE.H - ICA_SCENE.feetY) * s).toFixed(0) + 'px';
   };
   addEventListener('resize', placePal);
-  // ---------- the brand's own characters stay; only their pose and gestures change ----------
-  // The dog is the brand drawing, re-posed: body levelled, all four paws on the ground,
-  // each leg in its own group so it can step from the hip, and a tail that wags.
+  // ---------- the brand's own characters stay; the dog is rigged (dog.js) and moves with real joints ----------
   const DOG = 'translate(-461.42 -177.16)';
   const wrap = (parent, els, cls, tf) => { const g = document.createElementNS(NS, 'g'); if (cls) g.setAttribute('class', cls); if (tf) g.setAttribute('transform', tf);
-    parent.insertBefore(g, els[0]); els.forEach(e => g.appendChild(e)); return g; };
-  const poseDog = d => {
-    if (d.__posed) return; d.__posed = 1;
-    const parts = {}, body = [];
-    [...d.children].filter(c => c.getBBox).forEach(c => { const b = c.getBBox(), k = (b.x | 0) + ',' + (b.y | 0);
-      if (['449,167', '455,167', '475,149', '474,153', '437,146'].includes(k)) (parts[k] = parts[k] || []).push(c); else body.push(c); });
-    if (!parts['449,167'] || !parts['475,149']) return;
-    const bg = wrap(d, body, 'dbody', 'rotate(18 452 168)');
-    bg.appendChild(wrap(d, parts['437,146'], 'dtail'));
-    [['449,167', 'b', '', ''], ['455,167', 'b alt', '', ''], ['475,149', 'f alt', 'translate(-2 15) rotate(90 475 151)'], ['474,153', 'f', 'translate(-2 15) rotate(90 475 151)']].forEach(([k, c, tf]) => {
-      const inner = wrap(d, parts[k], 'dleg ' + c); if (tf) wrap(d, [inner], '', tf); });
+    parent.insertBefore(g, els[0] || null); els.forEach(e => g.appendChild(e)); return g; };
+  const dogs = new Set(); let walker = null;
+  const addDog = (g, opts) => {
+    if (g.__dog) return g.__dog;
+    const r = ICA_DOG.rig(g); if (!r) return null;
+    const p = ICA_DOG.player(r, opts); g.__dog = p; dogs.add(p);
+    g.style.cursor = 'pointer'; g.addEventListener('pointerdown', () => p.set('tap'));
+    p.frame(performance.now()); return p;
   };
+  // the meadow path slides as far as the paws step, so the dog moves forward, never backwards
+  const slideFor = g => u => { const m = g.getScreenCTM(); if (!m) return;
+    const s = Math.max(innerWidth / ICA_SCENE.W, innerHeight / ICA_SCENE.H); window.ICA_SLIDE(u * Math.hypot(m.a, m.b) / s); };
   const tidyStage = () => {
     app.querySelectorAll('g.crawl').forEach(g => g.style.display = 'none');
-    app.querySelectorAll('g[transform$="' + DOG + '"]').forEach(poseDog);
     app.querySelectorAll('.pal svg').forEach(sv => sv.style.overflow = 'visible');
+    if (walker && !walker.r.root.isConnected) walker = null;
+    const palDog = app.querySelector('.world.meadow+.pal g[transform$="' + DOG + '"]');
+    app.querySelectorAll('g[transform$="' + DOG + '"]').forEach(g => {
+      if (g.closest('.lart') || !g.getBBox().width) return; // hidden drawings (the tall layout) are rigged when shown
+      const p = addDog(g, g === palDog ? { walk: slideFor(g) } : {}); if (p && g === palDog) walker = p;
+    });
   };
-  // On the meadow the dog trots now and then: legs step, the path slides the other way, so it moves forward.
-  let trotUntil = 0, nextTrot = 0, lastT = 0;
-  const trot = t => {
-    requestAnimationFrame(trot);
-    const p = app.querySelector('.world.meadow+.pal'), dt = Math.min(50, t - lastT); lastT = t;
-    if (!p || still) return;
-    if (t > nextTrot && t > trotUntil) { trotUntil = t + 2600; nextTrot = t + 7000 + Math.random() * 3000; }
-    const on = t < trotUntil; p.classList.toggle('walk', on);
-    if (on) window.ICA_SLIDE(dt * .12);
+  let nextWalk = performance.now() + 2500;
+  const tick = now => {
+    requestAnimationFrame(tick);
+    for (const p of dogs) { if (!p.r.root.isConnected) { dogs.delete(p); continue; } p.frame(now); }
+    if (walker && now > nextWalk) { const w = walker; w.set('walk'); nextWalk = now + 8000 + Math.random() * 3000;
+      setTimeout(() => { if (w.move === 'walk') w.set('idle'); }, 2600); }
   };
-  requestAnimationFrame(trot);
+  if (!still) requestAnimationFrame(tick);
 
   // ---------- step screens: a clean table in perspective, nothing else on it ----------
   const table = w => {
@@ -144,7 +144,7 @@
       + '<g class="stage"></g>';
     if (keep) art.prepend(keep);
     const st = art.querySelector('.stage');
-    if (dog) { dog.setAttribute('transform', 'translate(597 412) scale(5.2) ' + DOG); const w = wrap(st, [], 'party'); st.appendChild(w); w.appendChild(dog); poseDog(dog); }
+    if (dog) { dog.setAttribute('transform', 'translate(597 412) scale(5.2) ' + DOG); st.appendChild(dog); addDog(dog, { rest: 'happy' }); }
   };
 
   // ---------- run after every screen change ----------
