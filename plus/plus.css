@@ -57,3 +57,27 @@
 .rigged{cursor:pointer}
 
 @media (prefers-reduced-motion:reduce){.live *{animation:none!important}}
+
+/* ---------- meadow scene behind home and the places (scene.js) ---------- */
+.world.meadow>.hill,.world.meadow>.wl,.world.meadow>.wr,.world.meadow>.band,.world.meadow>.c1,.world.meadow>.c2{display:none}
+.world>svg.mdw{position:absolute;inset:0;width:100%;height:100%}
+.world.meadow+.pal{height:16vh;left:72%;z-index:1}
+.mdw .sw{animation:treesway 5s ease-in-out infinite alternate}
+@keyframes treesway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
+.mdw .fl{animation:flsway 2.8s ease-in-out infinite alternate}
+@keyframes flsway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.mdw .smoke{transform-box:fill-box;transform-origin:center;animation:smoke 3.6s ease-out infinite}
+@keyframes smoke{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:.9}100%{transform:translate(18px,-60px) scale(1.4);opacity:0}}
+.mdw .flg{animation:flg 1.4s ease-in-out infinite alternate}
+@keyframes flg{from{transform:skewY(-6deg) scaleX(.92)}to{transform:skewY(5deg) scaleX(1)}}
+.mdw .rip{transform-box:fill-box;transform-origin:center;animation:rip 2.6s ease-out infinite}
+@keyframes rip{from{transform:scale(.4);opacity:1}to{transform:scale(2.4);opacity:0}}
+.mdw .swg{animation:swg 2.4s ease-in-out infinite alternate}
+@keyframes swg{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.mdw .bnt{animation:swg 3.4s ease-in-out infinite alternate;animation-name:bnt}
+@keyframes bnt{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+.mdw .bw{animation:bw .22s ease-in-out infinite alternate}
+@keyframes bw{to{transform:scaleX(.25)}}
+.dust{position:fixed;z-index:2;width:14px;height:14px;margin:-7px;border-radius:50%;background:#F3E3B0;pointer-events:none;animation:dust .7s ease-out forwards}
+@keyframes dust{from{transform:translate(0,0) scale(.5);opacity:.9}to{transform:translate(var(--dx),-18px) scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mdw *{animation:none!important}}

@@ -26,6 +26,6 @@ for (const [a, b] of words) {
 }
 s = s.replace('href="3d.css"', 'href="../3d/3d.css"><link rel="stylesheet" href="plus.css"')
   .replace('<title>', '<title>')
-  .replace(/<\/body>/, '<script src="plus.js"></script></body>');
+  .replace(/<\/body>/, '<script src="scene.js"></script><script src="plus.js"></script></body>');
 fs.writeFileSync(path.join(here, 'index.html'), s);
 console.log('plus/index.html', Math.round(s.length / 1024), 'KB');

@@ -70,12 +70,40 @@
     w.prepend(el);
   };
 
+  // ---------- meadow scene behind home and the six places ----------
+  // The world is a set of flat layers. When the friend walks, the layers slide past at different speeds.
+  let meadow = null;
+  const meadowFor = w => {
+    if (w.querySelector(':scope>.mdw')) return;
+    const k = w.className.replace('world', '').trim();
+    if (k && k !== 'trail') return;
+    const [a, b] = route().split(':'), place = a === 'home' ? 'home' : a === 'place' ? b : a === 'col' ? 'explorers' : '';
+    w.classList.add('meadow');
+    w.insertAdjacentHTML('afterbegin', ICA_SCENE.build(place));
+    const sv = w.querySelector(':scope>.mdw');
+    meadow = { sv, layers: [...sv.querySelectorAll('g[data-k]')].map(g => ({ g, k: +g.dataset.k })), x: 0, dir: 1, fly: sv.querySelector('.bfly') };
+  };
+  const slide = dx => { if (!meadow || !meadow.sv.isConnected) return; meadow.x += dx; meadow.layers.forEach(l => l.g.setAttribute('transform', 'translate(' + (-meadow.x * l.k).toFixed(1) + ' 0)')); };
+  const placePal = () => {
+    const p = app.querySelector('.world.meadow+.pal'); if (!p) return;
+    const s = Math.max(innerWidth / ICA_SCENE.W, innerHeight / ICA_SCENE.H);
+    p.style.bottom = ((ICA_SCENE.H - ICA_SCENE.feetY) * s).toFixed(0) + 'px';
+  };
+  addEventListener('resize', placePal);
+  const dust = (ch, n) => {
+    const r = ch.root.ownerSVGElement && ch.root.ownerSVGElement.getBoundingClientRect(); if (!r) return;
+    for (let i = 0; i < n; i++) { const d = document.createElement('i'); d.className = 'dust';
+      d.style.left = (r.left + r.width * (.3 + Math.random() * .4)) + 'px'; d.style.top = (r.bottom - 8) + 'px';
+      d.style.setProperty('--dx', ((Math.random() - .5) * 40 - ch.dir * 26).toFixed(0) + 'px'); document.body.appendChild(d); setTimeout(() => d.remove(), 700); }
+  };
+
   // ---------- characters that move part by part ----------
-  // Each friend is made of separate parts (head, arms, legs, body). We find the parts, then move them
-  // with small idle motions, and every few seconds one friend does something: a hop, a wave, a dance, a spin.
+  // Each friend is cut into its parts (head, arms, legs, body). They breathe, look around, wave with one
+  // arm, jump with a crouch first and a squash on landing, dance, and (on the meadow) skip along the path
+  // while the world slides past. Nothing flips flat like a card.
   const chars = new Set();
   const SHAPES = 'path,rect,circle,ellipse,polygon,polyline,line';
-  const rig = (root, shadow) => {
+  const rig = (root, shadow, walker) => {
     if (root.__rig) return; root.__rig = 1;
     const shapes = [...root.querySelectorAll(SHAPES)].filter(e => e !== shadow && !e.closest('mask,clipPath,defs,pattern,symbol'));
     if (shapes.length < 3) return;
@@ -91,7 +119,6 @@
       else { last = { key, b, els: [e] }; parts.push(last); }
     }
     if (parts.length < 2) return;
-    // wrap each part so it can move as one piece
     parts.forEach(p => { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); main.insertBefore(g, p.els[0]); p.els.forEach(e => g.appendChild(e)); p.g = g; });
     const rigG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     [...main.childNodes].forEach(n => rigG.appendChild(n)); main.appendChild(rigG);
@@ -114,65 +141,110 @@
         p.px = left ? p.b.x + p.b.width : p.b.x; p.py = p.b.y + Math.min(p.b.height, p.b.width) * .5; arms.push(p);
       }
     });
+    // legs take turns: sort them left to right and alternate, so four-legged friends trot
+    legs.sort((a, b) => a.cx - b.cx).forEach((p, i) => p.ph = i % 2 ? Math.PI : 0);
     const hp = top ? [top.cx, top.b.y + top.b.height] : [CX, y0 + H * .4];
-    const ch = { root, rig: rigG, shadow, sop: shadow ? parseFloat(getComputedStyle(shadow).opacity) || 1 : 1, head, arms, legs, hp, feet: [CX, y1], H, W, ph: Math.random() * 6, act: null, next: performance.now() + 1200 + Math.random() * 3500 };
+    const ch = { root, rig: rigG, shadow, sop: shadow ? parseFloat(shadow.getAttribute('opacity') || getComputedStyle(shadow).opacity) || 1 : 1, head, arms, legs, hp,
+      feet: [CX, y1], H, W, ph: Math.random() * 6, act: null, walker, dir: 1, vy: 0, py: 0, hl: 0,
+      next: performance.now() + (walker ? 900 : 1200 + Math.random() * 3000) };
     root.classList.add('rigged');
     root.addEventListener('pointerdown', ev => { ev.stopPropagation(); start(ch, 'cheer'); boop(); });
     chars.add(ch);
   };
-  const ACTS = { hop: 800, wave: 1900, dance: 2400, spin: 900, look: 1600, cheer: 1200 };
-  const start = (ch, a) => { ch.act = a; ch.t0 = performance.now(); ch.dur = ACTS[a]; ch.wv = ch.arms.length ? ch.arms[Math.floor(Math.random() * ch.arms.length)] : null; };
-  const pick = () => { const r = Math.random(); return r < .3 ? 'hop' : r < .55 ? 'wave' : r < .75 ? 'dance' : r < .88 ? 'look' : 'spin'; };
-  const ease = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-  const env = p => Math.min(1, p * 5, (1 - p) * 5);
+  const ACTS = { hop: 1000, wave: 2200, dance: 2400, look: 1800, cheer: 1500, walk: 3600 };
+  const start = (ch, a) => {
+    ch.act = a; ch.t0 = performance.now(); ch.dur = ACTS[a];
+    ch.wv = ch.arms.length ? ch.arms.find(p => p.side === 1) || ch.arms[0] : null;
+    ch.look = Math.random() > .5 ? 1 : -1;
+    if (a === 'walk') { if (meadow && Math.abs(meadow.x) > 140) ch.dir = meadow.x > 0 ? -1 : 1; else ch.dir = Math.random() > .5 ? 1 : -1; ch.steps = 0; }
+  };
+  const pick = ch => { const r = Math.random();
+    if (ch.walker) return r < .45 ? 'walk' : r < .7 ? 'wave' : r < .85 ? 'hop' : 'look';
+    return r < .28 ? 'wave' : r < .5 ? 'hop' : r < .72 ? 'dance' : 'look'; };
+  const smooth = p => p * p * (3 - 2 * p);
+  const env = (p, a = .18) => smooth(Math.min(1, p / a, (1 - p) / a));
+  // a jump: crouch, push off, fly, land with a squash, settle
+  const jump = (p, hi) => {
+    if (p < .2) { const q = Math.sin(Math.PI * p / .2 * .5); return { y: 0, sq: 1 - .16 * q }; }
+    if (p < .78) { const q = (p - .2) / .58; return { y: -hi * 4 * q * (1 - q), sq: 1 + .1 * Math.sin(Math.PI * Math.min(1, q * 2.2)) * (q < .5 ? 1 : .4) }; }
+    const q = (p - .78) / .22; return { y: 0, sq: 1 - .14 * Math.sin(Math.PI * q) * (1 - q * .4) };
+  };
   let ac;
   const boop = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
     o.type = 'triangle'; o.frequency.setValueAtTime(440, t); o.frequency.exponentialRampToValueAtTime(880, t + .14); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .3);
     o.connect(g).connect(ac.destination); o.start(); o.stop(t + .32); } catch (e) {} };
   const f = v => v.toFixed(2);
+  let lastT = 0;
   const tick = now => {
+    const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
+    if (meadow && meadow.fly && meadow.fly.isConnected) { const t = now / 1000;
+      meadow.fly.setAttribute('transform', 'translate(' + f(600 + 430 * Math.sin(t * .23)) + ' ' + f(560 + 60 * Math.sin(t * .61) + 18 * Math.sin(t * 2.3)) + ') rotate(' + f(14 * Math.cos(t * .23)) + ')'); }
     for (const ch of chars) {
       if (!ch.root.isConnected) { chars.delete(ch); continue; }
-      if (!ch.act && now > ch.next) start(ch, pick());
-      const t = now / 1000 + ch.ph;
-      let y = -Math.abs(Math.sin(t * 2.2)) * ch.H * .025, sq = 1 + .03 * Math.sin(t * 4.4), rock = 0, flip = 1;
-      let headR = 5 * Math.sin(t * 1.5), armR = s => 7 * Math.sin(t * 2.2 + (s > 0 ? Math.PI : 0)), legY = () => 0;
+      if (!ch.act && now > ch.next) start(ch, pick(ch));
+      const t = now / 1000 + ch.ph, H = ch.H;
+      // resting: slow breathing, a little sway, arms hang and drift, head follows late
+      let x = 0, y = 0, sq = 1 + .022 * Math.sin(t * 2.1), lean = 1.8 * Math.sin(t * .9), headR = 3 * Math.sin(t * 1.3 + .8), headX = 0;
+      let armR = s => 5 * Math.sin(t * 1.6 + (s > 0 ? 1.5 : 0)), legY = () => 0, legX = () => 0;
       if (ch.act) {
         const p = Math.min(1, (now - ch.t0) / ch.dur), e = env(p);
-        if (ch.act === 'hop' || ch.act === 'cheer') {
-          const hi = ch.act === 'cheer' ? .5 : .3, air = Math.sin(Math.PI * Math.min(1, Math.max(0, (p - .12) / .76)));
-          y = -ch.H * hi * air; sq = p < .12 ? 1 - .14 * Math.sin(Math.PI * p / .12) : p > .88 ? 1 - .12 * Math.sin(Math.PI * (p - .88) / .12) : 1 + .06 * air;
-          armR = s => -s * (ch.act === 'cheer' ? 120 : 45) * Math.sin(Math.PI * p);
-          if (ch.act === 'cheer') flip = Math.cos(2 * Math.PI * ease(p));
+        if (ch.act === 'walk') {
+          // skipping steps along the path; the world slides the other way
+          const sp = 2.6, ph = (now - ch.t0) / 1000 * sp * Math.PI * 2, d = ch.dir, k = e;
+          const step = Math.abs(Math.sin(ph / 2));
+          y = -H * .085 * step * k; sq = 1 + (.05 * step - .05 * (1 - step) ** 6) * k;
+          lean = d * 7 * k + 2 * Math.sin(ph) * k; headR = -d * 3 * k + 4 * Math.sin(ph + .9) * k; headX = d * H * .015 * k;
+          armR = s => (s * 6 + 32 * Math.sin(ph / 2 * 2 + (s > 0 ? 0 : Math.PI))) * k;
+          legY = (s, lp) => -H * .07 * Math.max(0, Math.sin(ph + lp)) * k; legX = (s, lp) => d * H * .04 * Math.cos(ph + lp) * k;
+          slide(d * 150 * k * dt);
+          const c = Math.floor(ph / Math.PI); if (c !== ch.steps) { ch.steps = c; if (k > .5) dust(ch, 2); }
+        } else if (ch.act === 'hop' || ch.act === 'cheer') {
+          const cheer = ch.act === 'cheer', n = cheer ? 2 : 1, q = Math.min(.999, p * n) % 1, j = jump(q, H * (cheer ? .42 : .3));
+          y = j.y; sq = j.sq; lean = (cheer ? 0 : ch.look * 5) * Math.sin(Math.PI * q);
+          const up = q > .15 && q < .85 ? 1 : 0, raise = smooth(Math.min(1, Math.max(0, (q - .1) / .2))) * (1 - smooth(Math.max(0, (q - .75) / .25)));
+          armR = s => -s * (cheer ? 140 : 60) * raise + (cheer ? s * 10 * Math.sin(t * 18) * up : 0);
+          legY = (s, lp) => q > .2 && q < .78 ? -H * .04 * Math.sin(Math.PI * (q - .2) / .58) : 0;
+          headR = -Math.max(-8, Math.min(8, ch.vy * .04));
+          if (p > .985 && !ch.landed) { ch.landed = 1; if (ch.walker) dust(ch, 4); }
         } else if (ch.act === 'wave') {
-          const w = ch.wv; armR = s => (w && s === w.side ? -s * (95 + 22 * Math.sin(p * 7 * Math.PI)) * e : 7 * Math.sin(t * 2.2));
-          headR = 10 * e * (ch.wv ? ch.wv.side : 1);
+          // lift one arm, wave from the elbow, lean in and tilt the head to the child
+          const w = ch.wv, up = smooth(Math.min(1, p / .2)) * (1 - smooth(Math.max(0, (p - .82) / .18)));
+          armR = s => w && s === w.side ? -s * (150 * up + 24 * Math.sin((now - ch.t0) / 1000 * 13) * up) : s * 8 * up;
+          lean = (w ? w.side : 1) * -4 * up; headR = (w ? w.side : 1) * 9 * up; sq = 1 + .03 * up * Math.sin(t * 6);
+          y = -H * .015 * Math.abs(Math.sin((now - ch.t0) / 1000 * 6.5)) * up;
         } else if (ch.act === 'dance') {
-          rock = 8 * Math.sin(p * 4 * Math.PI); headR = -10 * Math.sin(p * 4 * Math.PI + .6);
-          armR = s => -s * (45 + 35 * Math.sin(p * 8 * Math.PI + (s > 0 ? Math.PI : 0))) * e;
-          legY = s => -ch.H * .05 * Math.max(0, Math.sin(p * 8 * Math.PI + (s > 0 ? Math.PI : 0))) * e;
-          y = -Math.abs(Math.sin(p * 8 * Math.PI)) * ch.H * .04 * e;
-        } else if (ch.act === 'spin') { flip = Math.cos(2 * Math.PI * ease(p)); }
-        else if (ch.act === 'look') { headR = 16 * Math.sin(Math.PI * p) * (Math.sin(t) > 0 ? 1 : -1); }
-        if (p >= 1) { ch.act = null; ch.next = now + 2600 + Math.random() * 4200; }
+          const b = (now - ch.t0) / 1000 * Math.PI * 2 * 1.6;
+          x = H * .05 * Math.sin(b / 2) * e; lean = 9 * Math.sin(b / 2) * e; headR = -12 * Math.sin(b / 2 + .5) * e;
+          y = -H * .05 * Math.abs(Math.sin(b)) * e; sq = 1 - .05 * Math.cos(b * 2) * e;
+          armR = s => -s * (70 + 50 * Math.sin(b + (s > 0 ? Math.PI : 0))) * e;
+          legY = (s, lp) => -H * .05 * Math.max(0, Math.sin(b + lp)) * e;
+        } else if (ch.act === 'look') {
+          // look one way, hold, then the other
+          const a = p < .5 ? ch.look : -ch.look, h = env(p < .5 ? p * 2 : (p - .5) * 2, .3);
+          headR = a * 14 * h; headX = a * H * .03 * h; lean = a * 3 * h;
+        }
+        if (p >= 1) { ch.act = null; ch.landed = 0; ch.next = now + (ch.walker ? 1800 + Math.random() * 2600 : 2400 + Math.random() * 3600); }
       }
+      ch.vy = (y - ch.py) / Math.max(dt, .001); ch.py = y;
+      // the head lags behind the body a little, so it feels soft and alive
+      ch.hl += ((-ch.vy * .012) - ch.hl) * Math.min(1, dt * 10);
       const [fx, fy] = ch.feet, [hx, hy] = ch.hp;
-      ch.rig.setAttribute('transform', 'translate(0 ' + f(y) + ') translate(' + f(fx) + ' ' + f(fy) + ') rotate(' + f(rock) + ') scale(' + f(flip / Math.sqrt(sq)) + ' ' + f(sq) + ') translate(' + f(-fx) + ' ' + f(-fy) + ')');
-      ch.head.forEach(p => p.g.setAttribute('transform', 'rotate(' + f(headR) + ' ' + f(hx) + ' ' + f(hy) + ')'));
+      ch.rig.setAttribute('transform', 'translate(' + f(x) + ' ' + f(y) + ') rotate(' + f(lean) + ' ' + f(fx) + ' ' + f(fy) + ') translate(' + f(fx) + ' ' + f(fy) + ') scale(' + f(1 / Math.sqrt(sq)) + ' ' + f(sq) + ') translate(' + f(-fx) + ' ' + f(-fy) + ')');
+      ch.head.forEach(p => p.g.setAttribute('transform', 'translate(' + f(headX) + ' ' + f(Math.max(-H * .03, Math.min(H * .03, ch.hl))) + ') rotate(' + f(headR) + ' ' + f(hx) + ' ' + f(hy) + ')'));
       ch.arms.forEach(p => p.g.setAttribute('transform', 'rotate(' + f(armR(p.side)) + ' ' + f(p.px) + ' ' + f(p.py) + ')'));
-      ch.legs.forEach(p => p.g.setAttribute('transform', 'translate(0 ' + f(legY(p.side)) + ')'));
-      if (ch.shadow) { const k = 1 + y / ch.H * 1.1; ch.shadow.style.transformBox = 'fill-box'; ch.shadow.style.transformOrigin = 'center'; ch.shadow.style.transform = 'scale(' + f(Math.max(.45, k)) + ')'; ch.shadow.style.opacity = f(ch.sop * Math.max(.5, k)); }
+      ch.legs.forEach(p => p.g.setAttribute('transform', 'translate(' + f(legX(p.side, p.ph) - x) + ' ' + f(legY(p.side, p.ph) - (ch.act === 'walk' ? y * .35 : 0)) + ')'));
+      if (ch.shadow) { const k = Math.max(.45, 1 + y / H * 1.3); ch.shadow.style.transformBox = 'fill-box'; ch.shadow.style.transformOrigin = 'center'; ch.shadow.style.transform = 'scale(' + f(k) + ')'; ch.shadow.style.opacity = f(ch.sop * k); }
     }
     requestAnimationFrame(tick);
   };
   const findChars = () => {
-    app.querySelectorAll('ellipse[fill="#231F20"]').forEach(sh => { const g = sh.parentNode; if (g && g.tagName === 'g') rig(g, sh); });
-    app.querySelectorAll('.pal svg').forEach(sv => { const g = sv.querySelector(':scope>g'); if (g) rig(g, null); });
+    app.querySelectorAll('ellipse[fill="#231F20"]').forEach(sh => { const g = sh.parentNode; if (g && g.tagName === 'g') rig(g, sh, false); });
+    app.querySelectorAll('.pal svg').forEach(sv => { const g = sv.querySelector(':scope>g'); if (g) rig(g, sv.querySelector(':scope>ellipse'), !!app.querySelector('.world.meadow+.pal')); });
   };
 
   // ---------- run after every screen change ----------
   const onScreen = () => {
-    const w = app.querySelector(':scope>.world'); if (w && !still) live(w);
+    const w = app.querySelector(':scope>.world'); if (w) meadowFor(w); if (w && !still) live(w); placePal();
     bar();
     if (!still) requestAnimationFrame(findChars);
   };
