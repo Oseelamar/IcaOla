@@ -1,6 +1,5 @@
 // ICA OLA, improved 3D version. Runs on top of the 3D app:
 // - living backgrounds and a meadow scene behind home and the six places
-// - the new cast (cast.js) in place of the old characters, on every screen
 // - a clean table in perspective on the step screens, a festive Hooray screen
 (() => {
   const app = document.getElementById('app');
@@ -70,53 +69,39 @@
     p.style.bottom = ((ICA_SCENE.H - ICA_SCENE.feetY) * s).toFixed(0) + 'px';
   };
   addEventListener('resize', placePal);
-  ICA_CAST.onStep = (c, n) => {
-    const r = c.root.getBoundingClientRect(); if (!r.width) return;
-    for (let i = 0; i < n; i++) { const d = document.createElement('i'); d.className = 'dust';
-      d.style.left = (r.left + r.width * (.25 + Math.random() * .5)) + 'px'; d.style.top = (r.bottom - 6) + 'px';
-      d.style.setProperty('--dx', ((Math.random() - .5) * 40 - 24).toFixed(0) + 'px'); document.body.appendChild(d); setTimeout(() => d.remove(), 700); }
+  // ---------- the brand's own characters stay; only their pose and gestures change ----------
+  // The dog is the brand drawing, re-posed: body levelled, all four paws on the ground,
+  // each leg in its own group so it can step from the hip, and a tail that wags.
+  const DOG = 'translate(-461.42 -177.16)';
+  const wrap = (parent, els, cls, tf) => { const g = document.createElementNS(NS, 'g'); if (cls) g.setAttribute('class', cls); if (tf) g.setAttribute('transform', tf);
+    parent.insertBefore(g, els[0]); els.forEach(e => g.appendChild(e)); return g; };
+  const poseDog = d => {
+    if (d.__posed) return; d.__posed = 1;
+    const parts = {}, body = [];
+    [...d.children].filter(c => c.getBBox).forEach(c => { const b = c.getBBox(), k = (b.x | 0) + ',' + (b.y | 0);
+      if (['449,167', '455,167', '475,149', '474,153', '437,146'].includes(k)) (parts[k] = parts[k] || []).push(c); else body.push(c); });
+    if (!parts['449,167'] || !parts['475,149']) return;
+    const bg = wrap(d, body, 'dbody', 'rotate(18 452 168)');
+    bg.appendChild(wrap(d, parts['437,146'], 'dtail'));
+    [['449,167', 'b', '', ''], ['455,167', 'b alt', '', ''], ['475,149', 'f alt', 'translate(-2 15) rotate(90 475 151)'], ['474,153', 'f', 'translate(-2 15) rotate(90 475 151)']].forEach(([k, c, tf]) => {
+      const inner = wrap(d, parts[k], 'dleg ' + c); if (tf) wrap(d, [inner], '', tf); });
   };
-
-  // ---------- the new cast replaces the old characters, in the same spots ----------
-  const FAM = { '#705196': 'p', '#563B76': 'p', '#896FAA': 'p', '#71B2F1': 'b', '#619DD8': 'b', '#A0CCF8': 'b', '#E26B2F': 'o', '#C5581F': 'o', '#F09870': 'o',
-    '#BCCE17': 'g', '#ACBD05': 'g', '#D8E595': 'g', '#2A856C': 'g', '#1D735C': 'g', '#6BA693': 'g', '#F08F92': 'k', '#D47B7E': 'k', '#F9B2B3': 'k' };
-  const classify = el => {
-    const area = {}; let tot = 0;
-    el.querySelectorAll('[fill]').forEach(e => { const c = (e.getAttribute('fill') || '').toUpperCase(), fm = FAM[c]; if (!fm) return;
-      let b; try { b = e.getBBox(); } catch (x) { return; } const a = b.width * b.height; area[fm] = (area[fm] || 0) + a; area[c] = (area[c] || 0) + a; tot += a; });
-    const fam = ['p', 'b', 'o', 'g', 'k'].sort((x, y) => (area[y] || 0) - (area[x] || 0))[0], fr = c => (area[c] || 0) / (tot || 1);
-    const bb = el.getBBox();
-    if (fam === 'p') return fr('#BCCE17') > .08 ? 'posy' : bb.height > bb.width * 1.5 ? 'tok' : 'dog';
-    if (fam === 'b') return fr('#F08F92') > .05 ? 'dew' : 'bo';
-    if (fam === 'o') return 'ola';
-    if (fam === 'g') return 'sprout';
-    return 'dew';
-  };
-  const swapStage = () => {
+  const tidyStage = () => {
     app.querySelectorAll('g.crawl').forEach(g => g.style.display = 'none');
-    app.querySelectorAll('g.bobb').forEach(old => {
-      if (old.__swapped) return;
-      const r = old.getBoundingClientRect(); if (!r.width) return;
-      const sh = [...old.children].find(e => e.tagName === 'ellipse' && e.getAttribute('fill') === '#231F20'); if (!sh) return;
-      old.__swapped = 1;
-      const kind = classify(old), c = ICA_CAST.make(kind), b = old.getBBox();
-      const fx = +sh.getAttribute('cx'), fy = +sh.getAttribute('cy'), oh = fy - b.y;
-      let s = oh / c.h * 1.2; if (c.dog) s = Math.min(s * 1.1, b.width / c.w * 1.15);
-      const sv = old.ownerSVGElement, vbw = sv && sv.viewBox.baseVal ? sv.viewBox.baseVal.width : 1194;
-      const flip = c.dog && fx > vbw * .55 ? -1 : 1;
-      const w = document.createElementNS(NS, 'g');
-      w.setAttribute('transform', (old.getAttribute('transform') || '') + ' translate(' + fx + ' ' + fy + ') scale(' + (s * flip).toFixed(3) + ' ' + s.toFixed(3) + ')');
-      w.appendChild(c.root); old.parentNode.insertBefore(w, old); old.style.display = 'none';
-    });
-    app.querySelectorAll('.pal svg').forEach(sv => {
-      if (sv.__swapped) return; sv.__swapped = 1;
-      const kind = classify(sv), c = ICA_CAST.make(kind);
-      const pad = 16, vw = c.w + pad * 2, vh = c.h + pad * 2;
-      sv.innerHTML = ''; sv.setAttribute('viewBox', (-vw / 2) + ' ' + (-c.h - pad) + ' ' + vw + ' ' + vh); sv.style.overflow = 'visible';
-      sv.appendChild(c.root);
-      c.walker = c.dog && !!app.querySelector('.world.meadow+.pal');
-    });
+    app.querySelectorAll('g[transform$="' + DOG + '"]').forEach(poseDog);
+    app.querySelectorAll('.pal svg').forEach(sv => sv.style.overflow = 'visible');
   };
+  // On the meadow the dog trots now and then: legs step, the path slides the other way, so it moves forward.
+  let trotUntil = 0, nextTrot = 0, lastT = 0;
+  const trot = t => {
+    requestAnimationFrame(trot);
+    const p = app.querySelector('.world.meadow+.pal'), dt = Math.min(50, t - lastT); lastT = t;
+    if (!p || still) return;
+    if (t > nextTrot && t > trotUntil) { trotUntil = t + 2600; nextTrot = t + 7000 + Math.random() * 3000; }
+    const on = t < trotUntil; p.classList.toggle('walk', on);
+    if (on) window.ICA_SLIDE(dt * .12);
+  };
+  requestAnimationFrame(trot);
 
   // ---------- step screens: a clean table in perspective, nothing else on it ----------
   const table = w => {
@@ -134,6 +119,7 @@
   const hooray = () => {
     const art = app.querySelector('.lart svg'); if (!art || art.__hooray) return; art.__hooray = 1;
     const S = ICA_SCENE, C = S.C;
+    const keep = art.querySelector(':scope>defs'), dog = art.querySelector('g[transform$="' + DOG + '"]');
     const balloon = (x, y, c, d) => '<g class="bln" style="animation-delay:-' + d + 's"><path d="M' + x + ' ' + (y + 46) + 'q-8 40 4 80" stroke="#003F85" stroke-opacity=".4" stroke-width="2" fill="none"/><ellipse cx="' + x + '" cy="' + y + '" rx="34" ry="42" fill="' + c + '"/><ellipse cx="' + (x - 12) + '" cy="' + (y - 16) + '" rx="8" ry="12" fill="#fff" opacity=".45"/><path d="M' + (x - 6) + ' ' + (y + 44) + 'h12l-6 8z" fill="' + c + '"/></g>';
     const flags = (x1, x2, y, sag) => '<g class="gar"><path d="M' + x1 + ' ' + y + 'Q' + (x1 + x2) / 2 + ' ' + (y + sag) + ' ' + x2 + ' ' + y + '" stroke="#003F85" stroke-width="2.5" fill="none"/>'
       + Array.from({ length: 9 }, (_, i) => { const t = (i + .5) / 9, x = x1 + (x2 - x1) * t, yy = y + sag * 4 * t * (1 - t) * .98 + (1 - t) * 0;
@@ -156,11 +142,9 @@
       + '<ellipse cx="597" cy="404" rx="270" ry="58" fill="url(#pt)"/><ellipse cx="597" cy="398" rx="250" ry="48" fill="#E8EFB8" opacity=".55"/>'
       + top + S.flower(370, 418, .9, C.pink, 0) + S.flower(820, 414, .9, C.yellow, 1) + S.flower(760, 436, .8, '#fff', 2) + S.flower(440, 440, .8, C.purple, 1.5)
       + '<g class="stage"></g>';
+    if (keep) art.prepend(keep);
     const st = art.querySelector('.stage');
-    [['dog', 597, 420, 1.55], ['ola', 430, 430, .85], ['bo', 770, 430, .85]].forEach(([k, x, y, s]) => {
-      const c = ICA_CAST.make(k); c.party = true; c.next = performance.now() + (k === 'dog' ? 100 : 500 + Math.random() * 600);
-      const w = document.createElementNS(NS, 'g'); w.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(' + s + ')'); w.appendChild(c.root); st.appendChild(w);
-    });
+    if (dog) { dog.setAttribute('transform', 'translate(597 412) scale(5.2) ' + DOG); const w = wrap(st, [], 'party'); st.appendChild(w); w.appendChild(dog); poseDog(dog); }
   };
 
   // ---------- run after every screen change ----------
@@ -168,7 +152,7 @@
     const w = app.querySelector(':scope>.world');
     if (w) { meadowFor(w); table(w); if (!still) live(w); }
     placePal();
-    requestAnimationFrame(() => { swapStage(); hooray(); });
+    requestAnimationFrame(() => { tidyStage(); hooray(); });
   };
   new MutationObserver(onScreen).observe(app, { childList: true });
   onScreen();
