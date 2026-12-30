@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ICA OLA, Clay world</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&display=swap" rel="stylesheet">
+<style>
+/* ICA OLA, Style B: "Clay world". Every screen is a deep, full-screen place; everything is soft clay;
+   cards and buttons are thick and press down; one progress bar runs across the whole activity. */
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#003F85;overflow:hidden}
+body{font-family:Outfit,system-ui,sans-serif;font-weight:600;color:#003F85;-webkit-user-select:none;user-select:none}
+#fit{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:1194px;height:834px;overflow:hidden;transform-origin:center;border-radius:0;background:#DFEFFF}
+.scene{position:absolute;inset:0;width:100%;height:100%}
+.ui{position:absolute;inset:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+svg{display:block}
+.clay{filter:url(#clay)}
+.clayS{filter:url(#clayS)}
+
+/* screen change: the new place rises in, things pop in one after another */
+.screen{position:absolute;inset:0;animation:rise .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
+.pop{animation:pop .55s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:scale(1)}}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}.d5{animation-delay:.4s}.d6{animation-delay:.48s}
+.bob{animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.wiggle{animation:wig .5s}
+@keyframes wig{20%{transform:rotate(-6deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
+
+/* thick clay surfaces: a lip underneath that you press down into */
+.card{position:absolute;background:#fff;border-radius:34px;box-shadow:0 10px 0 #E4DBD1,0 26px 34px rgba(0,40,100,.16),inset 0 -5px 0 rgba(120,90,60,.06),inset 0 3px 0 #fff}
+.btn{position:relative;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:12px;height:84px;padding:0 44px;border-radius:42px;font-size:32px;color:#fff;background:#E26B2F;box-shadow:0 8px 0 #A24106,0 18px 24px rgba(162,65,6,.28),inset 0 3px 0 rgba(255,255,255,.35);transition:transform .08s,box-shadow .08s}
+.btn::after{content:"";position:absolute;left:22px;right:22px;top:9px;height:14px;border-radius:9px;background:rgba(255,255,255,.28)}
+.btn:active,.btn.down{transform:translateY(7px);box-shadow:0 1px 0 #A24106,0 6px 10px rgba(162,65,6,.25),inset 0 3px 0 rgba(255,255,255,.3)}
+.btn.green{background:#2A856C;box-shadow:0 8px 0 #055845,0 18px 24px rgba(5,88,69,.28),inset 0 3px 0 rgba(255,255,255,.3)}
+.btn.green:active{box-shadow:0 1px 0 #055845}
+.btn.white{background:#fff;color:#003F85;box-shadow:0 8px 0 #D4C8BA,0 18px 24px rgba(0,40,100,.14),inset 0 3px 0 #fff}
+.btn.white::after{background:rgba(0,63,133,.04)}
+.btn.white:active{box-shadow:0 1px 0 #D4C8BA}
+.btn.dim{filter:saturate(.35) brightness(1.15)}
+.btn .ic{width:40px;height:40px}
+.round{position:absolute;width:76px;height:76px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 7px 0 #D4C8BA,0 14px 20px rgba(0,40,100,.16),inset 0 3px 0 #fff;transition:transform .08s,box-shadow .08s}
+.round:active{transform:translateY(6px);box-shadow:0 1px 0 #D4C8BA}
+.round svg{width:36px;height:36px}
+
+/* chunky progress bar with a glossy fill */
+.bar{position:relative;height:30px;border-radius:15px;background:#EDE4D8;box-shadow:inset 0 4px 0 rgba(90,60,30,.1)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:15px;background:#E26B2F;box-shadow:inset 0 -5px 0 #C5581F;transition:width .6s cubic-bezier(.3,1.4,.5,1)}
+.bar i::after{content:"";position:absolute;left:10px;right:10px;top:5px;height:7px;border-radius:4px;background:rgba(255,255,255,.4)}
+.bar.green i{background:#2A856C;box-shadow:inset 0 -5px 0 #055845}
+
+/* the journey along the top of an activity */
+.journey{position:absolute;left:130px;right:130px;top:26px;height:84px}
+.journey::before{content:"";position:absolute;left:-26px;right:-26px;top:-12px;bottom:-40px;border-radius:44px;background:rgba(255,255,255,.5);box-shadow:inset 0 2px 0 rgba(255,255,255,.6)}
+.journey .track{position:absolute;left:42px;right:42px;top:30px;height:22px;border-radius:11px;background:rgba(255,255,255,.75);box-shadow:inset 0 4px 0 rgba(0,40,100,.08)}
+.journey .fill{position:absolute;left:0;top:0;bottom:0;border-radius:11px;background:#2A856C;box-shadow:inset 0 -4px 0 #055845;transition:width .7s cubic-bezier(.3,1.3,.5,1)}
+.journey .node{position:absolute;top:0;width:84px;height:84px;margin-left:-42px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 0 #D4C8BA,0 12px 16px rgba(0,40,100,.14)}
+.journey .node svg{width:40px;height:40px}
+.journey .node.done{background:#2A856C;box-shadow:0 6px 0 #055845,0 12px 16px rgba(5,88,69,.2)}
+.journey .node.now{background:#E26B2F;box-shadow:0 6px 0 #A24106,0 0 0 8px rgba(255,255,255,.7),0 14px 22px rgba(162,65,6,.3);transform:scale(1.12)}
+.journey .node.later{opacity:.85}
+.journey .label{position:absolute;top:92px;width:120px;margin-left:-60px;text-align:center;font-size:20px;color:#003F85;text-shadow:0 2px 0 rgba(255,255,255,.8)}
+
+h1{font-size:54px;line-height:1.05;letter-spacing:-.5px;text-align:center;color:#003F85;text-shadow:0 3px 0 rgba(255,255,255,.9)}
+.sub{font-size:28px;text-align:center;color:#1D4F86;margin-top:8px}
+.tag{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:16px;background:#FDF7DE;color:#7C2F00;font-size:20px;box-shadow:0 3px 0 #EADFB4}
+.check{position:absolute;right:-14px;top:-14px;width:64px;height:64px;border-radius:50%;background:#2A856C;display:grid;place-items:center;box-shadow:0 5px 0 #055845;animation:pop .45s cubic-bezier(.3,1.7,.5,1) both}
+.check svg{width:34px;height:34px}
+.art svg{width:100%;height:100%}
+.bubble{position:absolute;background:#fff;border-radius:26px;padding:14px 22px;font-size:28px;box-shadow:0 6px 0 #D4C8BA,0 12px 18px rgba(0,40,100,.14)}
+.bubble::after{content:"";position:absolute;width:26px;height:26px;background:#fff;bottom:-10px;left:36px;transform:rotate(45deg);border-radius:4px;box-shadow:6px 6px 0 -2px #D4C8BA}
+
+/* picking a player */
+.pod{position:absolute;bottom:150px;width:250px;height:420px;transform-origin:50% 100%;transition:transform .15s}
+.pod:active{transform:scale(.96)}
+.pod .head{position:absolute;left:35px;top:0;width:180px;height:180px;border-radius:50%;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.12),inset 0 -10px 0 rgba(0,0,0,.08)}
+.pod .name{position:absolute;left:0;right:0;top:330px;text-align:center;font-size:36px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.18)}
+
+/* home */
+.chip{position:absolute;left:28px;top:26px;height:84px;padding:0 26px 0 8px;border-radius:42px;background:#fff;display:flex;align-items:center;gap:14px;font-size:30px;box-shadow:0 7px 0 #D4C8BA,0 14px 20px rgba(0,40,100,.16)}
+.chip .av{width:68px;height:68px;border-radius:50%;overflow:hidden}
+.chip .stars{display:flex;align-items:center;gap:6px;margin-left:8px;padding:4px 14px 4px 8px;border-radius:20px;background:#FDF7DE;font-size:26px;color:#7C2F00}
+.chip .stars svg{width:30px;height:30px}
+.today{right:44px;top:132px;width:470px;padding:26px 28px 30px}
+.today .clip{position:absolute;left:50%;top:-16px;width:110px;height:32px;margin-left:-55px;border-radius:10px;background:#C5581F;box-shadow:inset 0 -6px 0 #A24106,0 4px 0 rgba(0,0,0,.08)}
+.today .kicker{font-size:22px;color:#C5581F;text-align:center;letter-spacing:.5px}
+.today .pic{margin:12px auto 0;width:276px;height:180px;border-radius:26px;overflow:hidden;background:#ACCEEF;box-shadow:inset 0 -6px 0 rgba(0,0,0,.06)}
+.today .pic svg{width:100%;height:100%}
+.today .title{font-size:44px;text-align:center;margin-top:14px}
+.today .row{display:flex;align-items:center;gap:14px;margin:16px 6px 22px;font-size:22px;color:#1D4F86}
+.today .row .bar{flex:1}
+.dock{position:absolute;left:0;right:0;margin:auto;width:max-content;bottom:22px;display:flex;gap:14px;padding:14px 18px;border-radius:36px;background:rgba(255,255,255,.88);box-shadow:0 8px 0 rgba(160,140,120,.35),0 18px 28px rgba(0,40,100,.18)}
+.place{width:100px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:18px}
+.place .tile{width:86px;height:86px;border-radius:26px;display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.16),inset 0 3px 0 rgba(255,255,255,.4);transition:transform .08s}
+.place:active .tile{transform:translateY(5px)}
+.place .tile svg{width:66px;height:66px}
+.place.on .tile{outline:6px solid #fff;outline-offset:-2px}
+
+/* find */
+.items{position:absolute;left:0;right:0;top:300px;display:flex;justify-content:center;gap:30px}
+.item{position:relative;width:226px;height:280px;border-radius:34px;background:#fff;box-shadow:0 10px 0 #E4DBD1,0 24px 30px rgba(0,40,100,.16);transition:transform .2s cubic-bezier(.3,1.6,.5,1),box-shadow .2s}
+.item:active{transform:translateY(8px);box-shadow:0 2px 0 #E4DBD1,0 8px 12px rgba(0,40,100,.14)}
+.item .art{position:absolute;left:23px;top:18px;width:180px;height:180px}
+.item .nm{position:absolute;left:0;right:0;top:204px;text-align:center;font-size:32px}
+.item .tag{position:absolute;left:0;right:0;margin:auto;width:max-content;bottom:-22px;white-space:nowrap}
+.item.got{box-shadow:0 10px 0 #055845,0 0 0 7px #2A856C,0 24px 30px rgba(5,88,69,.22);transform:translateY(-10px) rotate(-1.5deg)}
+.item.got:nth-child(even){transform:translateY(-10px) rotate(1.5deg)}
+.foot{position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;align-items:center;gap:30px}
+.count{display:flex;align-items:center;gap:16px;padding:16px 26px;border-radius:30px;background:#fff;font-size:26px;box-shadow:0 7px 0 #D4C8BA,0 14px 20px rgba(0,40,100,.14)}
+.count .bar{width:240px}
+
+/* guess */
+.nums{position:absolute;left:0;right:0;top:350px;display:flex;justify-content:center;gap:26px}
+.num{width:132px;height:132px;border-radius:50%;font-size:60px;color:#003F85;background:#fff;box-shadow:0 10px 0 #D4C8BA,0 22px 28px rgba(0,40,100,.16),inset 0 4px 0 #fff;transition:transform .25s cubic-bezier(.3,1.7,.5,1)}
+.num:active{transform:translateY(8px)}
+.num.on{background:#E26B2F;color:#fff;box-shadow:0 10px 0 #A24106,0 26px 30px rgba(162,65,6,.3),inset 0 4px 0 rgba(255,255,255,.35);transform:translateY(-22px) scale(1.12)}
+
+/* build */
+.photo{left:70px;top:236px;width:540px;height:388px;padding:22px;transform:perspective(1400px) rotateY(9deg) rotate(-2deg);transform-origin:100% 50%}
+.photo .clip{position:absolute;left:50%;top:-20px;width:120px;height:38px;margin-left:-60px;border-radius:12px;background:#5A3A9A;background:#705196;box-shadow:inset 0 -7px 0 #4E3473}
+.photo .art{width:496px;height:344px;border-radius:24px;overflow:hidden}
+.steps{position:absolute;left:660px;top:206px;width:470px}
+.steps .seg{display:flex;gap:10px}
+.steps .seg i{flex:1;height:26px;border-radius:13px;background:#fff;box-shadow:inset 0 4px 0 rgba(0,40,100,.08),0 4px 0 rgba(0,40,100,.08)}
+.steps .seg i.on{background:#E26B2F;box-shadow:inset 0 -5px 0 #C5581F,0 4px 0 rgba(162,65,6,.25)}
+.steps .seg i.now{animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{filter:brightness(1.15)}}
+.steps .of{font-size:24px;color:#1D4F86;margin:14px 0 16px}
+.steps .line{font-size:46px;line-height:1.12;min-height:160px}
+.steps .row{display:flex;gap:18px;margin-top:22px;align-items:center}
+.warn{display:inline-flex;align-items:center;gap:10px;margin-top:8px;padding:10px 16px;border-radius:18px;background:#FEF4F0;color:#A24106;font-size:22px;box-shadow:0 4px 0 #FED1BE}
+
+/* test */
+.counter{position:absolute;right:40px;top:560px;width:220px;padding:20px 0 24px;text-align:center}
+.counter b{display:block;font-size:110px;line-height:1;color:#E26B2F;font-weight:600}
+.counter span{font-size:28px}
+.counter.bump b{animation:pop .4s cubic-bezier(.3,1.8,.5,1)}
+
+/* celebrate */
+.rays{position:absolute;left:50%;top:44%;width:1800px;height:1800px;margin:-900px 0 0 -900px;animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.confetti i{position:absolute;top:-40px;width:22px;height:30px;border-radius:7px;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(920px) rotate(540deg)}}
+.badge{position:absolute;left:0;right:0;margin:auto;top:150px;width:230px;height:230px}
+.result{position:absolute;left:0;right:0;top:408px;text-align:center}
+.result h1{color:#fff;text-shadow:0 4px 0 rgba(0,40,100,.25);font-size:64px}
+.pair{display:flex;justify-content:center;gap:24px;margin-top:16px}
+.pair .card{position:relative;width:230px;padding:18px 0 20px;text-align:center}
+.pair .card b{display:block;font-size:64px;line-height:1;font-weight:600}
+.pair .card span{font-size:24px;color:#1D4F86}
+.why{display:inline-block;margin-top:26px;padding:12px 26px;border-radius:24px;background:rgba(255,255,255,.92);font-size:28px;box-shadow:0 6px 0 rgba(0,40,100,.15)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- soft clay: a puffy rounded edge lit from the top left, a soft shade along the bottom, a soft drop shadow -->
+  <filter id="clay" x="-12%" y="-12%" width="124%" height="134%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="b"/>
+    <feSpecularLighting in="b" surfaceScale="3.2" specularConstant=".85" specularExponent="30" lighting-color="#fff" result="sp"><feDistantLight azimuth="235" elevation="34"/></feSpecularLighting>
+    <feComposite in="sp" in2="SourceAlpha" operator="in" result="spc"/>
+    <feOffset in="SourceAlpha" dy="-3.5" result="up"/>
+    <feComposite in="SourceAlpha" in2="up" operator="out" result="rim"/>
+    <feGaussianBlur in="rim" stdDeviation="1.8" result="rimb"/>
+    <feComposite in="rimb" in2="SourceAlpha" operator="in" result="rimc"/>
+    <feColorMatrix in="rimc" type="matrix" values="0 0 0 0 .05 0 0 0 0 .1 0 0 0 0 .3 0 0 0 .4 0" result="shade"/>
+    <feDropShadow in="SourceGraphic" dx="0" dy="6" stdDeviation="4" flood-color="#0b2a5a" flood-opacity=".18" result="ds"/>
+    <feMerge><feMergeNode in="ds"/><feMergeNode in="shade"/><feMergeNode in="spc"/></feMerge>
+  </filter>
+  <!-- the same clay for big shapes like hills and tables -->
+  <filter id="clayS" x="-5%" y="-10%" width="110%" height="125%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="b"/>
+    <feSpecularLighting in="b" surfaceScale="5" specularConstant=".7" specularExponent="30" lighting-color="#fff" result="sp"><feDistantLight azimuth="250" elevation="32"/></feSpecularLighting>
+    <feComposite in="sp" in2="SourceAlpha" operator="in" result="spc"/>
+    <feOffset in="SourceAlpha" dy="-8" result="up"/>
+    <feComposite in="SourceAlpha" in2="up" operator="out" result="rim"/>
+    <feGaussianBlur in="rim" stdDeviation="4" result="rimb"/>
+    <feComposite in="rimb" in2="SourceAlpha" operator="in" result="rimc"/>
+    <feColorMatrix in="rimc" type="matrix" values="0 0 0 0 .05 0 0 0 0 .1 0 0 0 0 .3 0 0 0 .3 0" result="shade"/>
+    <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="spc"/></feMerge>
+  </filter>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FC2F2"/><stop offset=".62" stop-color="#DFEFFF"/></linearGradient>
+  <linearGradient id="skyW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F8B699"/><stop offset=".6" stop-color="#FDF7DE"/></linearGradient>
+  <radialGradient id="glow"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+</defs></svg>
+<div id="fit"><div id="stage"></div></div>
+<script>
+const ART=/*ART*/{};
+const W=1194,H=834;
+const $=s=>document.querySelector(s);
+const stage=$('#stage');
+const fit=()=>{const k=Math.min(innerWidth/W,innerHeight/H);stage.style.transform=`scale(${k})`};
+addEventListener('resize',fit);fit();
+
+// ---------- sound and voice ----------
+let ac;
+const blip=(f=660,t=.09,type='sine',v=.12)=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f*1.6,ac.currentTime+t);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t+.12);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+t+.15)}catch(e){}};
+const tune=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,.12,'triangle',.1),i*110));
+const say=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.92;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}};
+
+// ---------- small icons ----------
+const I={
+ back:'<svg viewBox="0 0 40 40"><path d="M24 8L12 20L24 32" stroke="#003F85" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+ ear:'<svg viewBox="0 0 40 40"><path d="M6 15h7l9-8v26l-9-8H6z" fill="#003F85"/><path d="M27 13c3 4 3 10 0 14M31 9c5 6 5 16 0 22" stroke="#003F85" stroke-width="4" stroke-linecap="round" fill="none"/></svg>',
+ next:'<svg viewBox="0 0 40 40" class="ic"><path d="M10 20H30M21 10l10 10l-10 10" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+ play:'<svg viewBox="0 0 40 40" class="ic"><path d="M13 8L32 20L13 32Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>',
+ tick:'<svg viewBox="0 0 40 40"><path d="M9 21l8 8l15-17" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
+ star:'<svg viewBox="0 0 40 40"><path d="M20 4l4.9 10.4l11.1 1.4l-8.2 7.6l2.1 11.1L20 29l-9.9 5.5l2.1-11.1L4 15.8l11.1-1.4z" fill="#F5A442" stroke="#F5A442" stroke-width="3" stroke-linejoin="round"/></svg>',
+ plus:'<svg viewBox="0 0 40 40" class="ic"><path d="M20 8V32M8 20H32" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>',
+ home:'<svg viewBox="0 0 40 40" class="ic"><path d="M7 19L20 8L33 19V33H7Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>',
+ grown:'<svg viewBox="0 0 40 40" width="26" height="26"><circle cx="14" cy="10" r="6" fill="#A24106"/><path d="M4 34c0-9 4-15 10-15s10 6 10 15z" fill="#A24106"/><circle cx="29" cy="17" r="4.5" fill="#E26B2F"/><path d="M22 34c0-7 3-11 7-11s7 4 7 11z" fill="#E26B2F"/></svg>',
+ // the five parts of an activity
+ find:'<svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="10" stroke="currentColor" stroke-width="6" fill="none"/><path d="M25 25l9 9" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg>',
+ guess:'<svg viewBox="0 0 40 40"><path d="M13 14c0-5 3-8 7.5-8S28 9 28 13.5c0 6-7.5 6-7.5 12" stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="20.5" cy="34" r="3.6" fill="currentColor"/></svg>',
+ build:'<svg viewBox="0 0 40 40"><rect x="5" y="21" width="14" height="14" rx="3" fill="currentColor"/><rect x="21" y="21" width="14" height="14" rx="3" fill="currentColor"/><path d="M20 4L33 18H7Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
+ test:'<svg viewBox="0 0 40 40"><path d="M4 26V19l6-1l5-7h11l5 7l5 1v7z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="12" cy="29" r="5" fill="currentColor" stroke="#fff" stroke-width="2.5"/><circle cx="28" cy="29" r="5" fill="currentColor" stroke="#fff" stroke-width="2.5"/></svg>',
+ yay:'<svg viewBox="0 0 40 40"><path d="M20 4l4.9 10.4l11.1 1.4l-8.2 7.6l2.1 11.1L20 29l-9.9 5.5l2.1-11.1L4 15.8l11.1-1.4z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>',
+};
+
+// ---------- scenery, drawn deep: far things small and pale, near things big and strong ----------
+const tree=(x,y,s,c='#2A856C',l='#6BA693')=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-9" y="-40" width="18" height="44" rx="6" fill="#A24106"/><circle cx="0" cy="-78" r="48" fill="${c}"/><circle cx="-14" cy="-92" r="22" fill="${l}" opacity=".55"/></g>`;
+const bush=(x,y,s,c='#94A302')=>`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="-22" cy="-14" r="20" fill="${c}"/><circle cx="4" cy="-22" r="26" fill="${c}"/><circle cx="28" cy="-12" r="18" fill="${c}"/><rect x="-42" y="-14" width="88" height="14" rx="7" fill="${c}"/></g>`;
+const cloud=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" class="clay"><circle cx="0" cy="0" r="34" fill="#fff"/><circle cx="38" cy="-14" r="44" fill="#fff"/><circle cx="82" cy="0" r="32" fill="#fff"/><rect x="0" y="-6" width="82" height="38" rx="19" fill="#fff"/></g>`;
+const flower=(x,y,c)=>`<g transform="translate(${x} ${y})"><rect x="-2" y="0" width="4" height="16" fill="#2A856C"/>${[0,72,144,216,288].map(a=>`<circle cx="${(8*Math.cos(a*Math.PI/180)).toFixed(1)}" cy="${(8*Math.sin(a*Math.PI/180)).toFixed(1)}" r="6.5" fill="${c}"/>`).join('')}<circle r="5" fill="#F6E089"/></g>`;
+const sky=(id='sky',low=false)=>`<rect width="${W}" height="${H}" fill="url(#${id})"/>`+(low?`<circle cx="1010" cy="440" r="170" fill="url(#glow)"/><circle cx="1010" cy="440" r="70" fill="#F6E089" class="clay"/>`+cloud(40,400,.55)
+ :`<circle cx="930" cy="140" r="150" fill="url(#glow)"/><circle cx="930" cy="140" r="62" fill="#F6E089" class="clay"/>`+cloud(150,130,1)+cloud(640,90,.7)+cloud(1010,250,.55));
+const hills=()=>`<g class="clayS"><path d="M0 470C120 400 240 420 330 450C430 400 560 390 660 440C780 380 940 400 1050 440C1110 420 1160 425 1194 440V620H0Z" fill="#CCE2DA"/></g>`
+ +[90,200,300,760,880,990,1120].map((x,k)=>tree(x,455+(k%2)*8,.32,'#6BA693','#AFD0C4')).join('')
+ +`<g class="clayS"><path d="M0 520C160 470 330 500 470 530C640 490 800 470 980 520C1080 500 1150 505 1194 515V700H0Z" fill="#D8E595"/></g>`;
+
+// the meadow: a path winds from your feet to the far hills
+const meadow=()=>`<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">${sky()}${hills()}
+ <g class="clayS"><path d="M0 600C200 560 420 580 597 600C780 580 990 560 1194 590V834H0Z" fill="#BCCE17"/></g>
+ <g class="clayS"><path d="M560 515C600 512 625 514 640 516C700 560 560 600 610 650C660 700 820 760 860 834H330C370 760 470 700 470 640C470 580 520 548 560 515Z" fill="#FAEDBB"/></g>
+ <path d="M585 540C620 600 520 640 560 700C590 750 650 790 660 834" stroke="#F6E089" stroke-width="10" stroke-dasharray="2 34" stroke-linecap="round" fill="none"/>
+ ${tree(80,720,1.5)}${tree(1110,700,1.3,'#055845','#2A856C')}${tree(260,580,.7)}${tree(940,575,.75,'#055845','#2A856C')}${tree(400,535,.45)}${tree(790,530,.45)}
+ ${bush(250,800,1.3)}${bush(1000,820,1.4,'#7A8604')}${bush(720,600,.6)}
+ ${flower(170,770,'#F08F92')}${flower(350,800,'#fff')}${flower(880,770,'#F08F92')}${flower(1040,740,'#fff')}${flower(310,650,'#F5A442')}
+</svg>`;
+
+// the yard: a big wooden work table in front of you, its planks running away to the hills
+const yard=()=>{const vx=597,vy=160,top=470,f=(x,y)=>x+(vx-x)*0; const planks=[];for(let k=-6;k<=6;k++){const xb=597+k*230,xt=597+(xb-597)*(top-vy)/(H+200-vy);planks.push(`<path d="M${xt.toFixed(0)} ${top}L${xb} ${H+200}" stroke="#E7A07E" stroke-width="5"/>`)}
+ return `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">${sky('skyW',true)}${hills()}
+ <g class="clayS"><path d="M0 560C220 520 420 540 597 552C780 540 990 520 1194 550V700H0Z" fill="#BCCE17"/></g>
+ ${tree(130,560,.9)}${tree(1060,560,.85,'#055845','#2A856C')}${bush(330,560,.6)}${bush(880,555,.55,'#7A8604')}
+ <g class="clayS"><path d="M150 ${top}H1044L1300 ${H+20}H-106Z" fill="#F8B699"/></g>
+ <g opacity=".55">${planks.join('')}</g>
+ <path d="M150 ${top}H1044" stroke="#FED1BE" stroke-width="8" stroke-linecap="round"/>
+ </svg>`};
+
+// celebration: sunburst rays and falling clay confetti
+const party=()=>{const rays=Array.from({length:18},(_,k)=>{const a=k*20*Math.PI/180,b=(k*20+10)*Math.PI/180;return `<path d="M900 900L${(900+900*Math.cos(a)).toFixed(0)} ${(900+900*Math.sin(a)).toFixed(0)}L${(900+900*Math.cos(b)).toFixed(0)} ${(900+900*Math.sin(b)).toFixed(0)}Z" fill="#fff" opacity=".13"/>`}).join('');
+ const cols=['#E26B2F','#F6E089','#F08F92','#BCCE17','#fff','#705196'];
+ const R=k=>{const x=Math.sin(k*12.9898)*43758.5453;return x-Math.floor(x)};const conf=Array.from({length:34},(_,k)=>`<i class="clay" style="left:${(R(k)*1180)|0}px;background:${cols[k%6]};animation-duration:${(3+R(k+50)*3).toFixed(2)}s;animation-delay:${(-R(k+99)*6).toFixed(2)}s"></i>`).join('');
+ return `<div class="scene" style="background:#71B2F1"><svg class="rays" viewBox="0 0 1800 1800">${rays}</svg>
+ <svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice"><g class="clayS"><path d="M0 700C240 650 420 680 597 690C800 680 980 650 1194 690V834H0Z" fill="#2A856C"/></g>${bush(120,834,1.6,'#055845')}${bush(1080,834,1.5,'#055845')}</svg>
+ <div class="confetti">${conf}</div></div>`};
+
+// ---------- pieces of the clay interface ----------
+const KIDS={vivi:'Vivi',lala:'Lala',kamsi:'Kamsi'};
+const av=k=>`<div style="width:100%;height:100%;background:${ART.fbg[k]}">${ART.face[k].replace('<svg','<svg width="100%" height="100%"')}</div>`;
+const art=(s,cls='clay')=>`<div class="art ${cls}">${s}</div>`;
+const PARTS=[['find','Find'],['guess','Guess'],['build','Build'],['test','Test'],['yay','Yay!']];
+const journey=now=>{const n=PARTS.length;return `<div class="journey"><div class="track"><div class="fill" style="width:${now/(n-1)*100}%"></div></div>`
+ +PARTS.map(([k,t],i)=>{const x=42+(i/(n-1))*(W-260-84);const st=i<now?'done':i===now?'now':'later';const col=st==='later'?'#90BCAD':'#fff';
+  return `<div class="node ${st}" style="left:${x}px;color:${col}">${i<now?I.tick:I[k]}</div><div class="label" style="left:${x}px">${t}</div>`}).join('')+'</div>'};
+const hud=(now,line)=>`<button class="round" style="left:28px;top:30px" data-go="back" aria-label="Back">${I.back}</button>${now>=0?journey(now):''}<button class="round" style="right:28px;top:30px" data-say="${line}" aria-label="Listen">${I.ear}</button>`;
+const bar=(v,max,cls='')=>`<div class="bar ${cls}"><i style="width:${Math.max(v?8:0,v/max*100)}%"></i></div>`;
+
+// the test bridge, drawn deep on the table: two piles of books, folded paper, and the cars you have put on
+const car=(x,y,c,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-44" y="-30" width="88" height="24" rx="10" fill="${c}"/><path d="M-26 -30C-22 -50 -12 -54 0 -54C14 -54 22 -50 26 -30Z" fill="${c}"/><path d="M-19 -32C-16 -45 -9 -48 -2 -48V-32Z M3 -32V-48C11 -48 17 -45 19 -32Z" fill="#DFEFFF"/><circle cx="-24" cy="-6" r="12" fill="#003F85"/><circle cx="24" cy="-6" r="12" fill="#003F85"/><circle cx="-24" cy="-6" r="4.5" fill="#B7C9E2"/><circle cx="24" cy="-6" r="4.5" fill="#B7C9E2"/></g>`;
+const pile=(x,y)=>['#F08F92','#71B2F1','#F6E089','#E26B2F'].map((c,k)=>`<g class="clay"><rect x="${x+[0,6,-4,3][k]}" y="${y-62*(k+1)}" width="190" height="56" rx="12" fill="${c}"/><rect x="${x+[0,6,-4,3][k]+150}" y="${y-62*(k+1)+8}" width="30" height="40" rx="6" fill="#fff" opacity=".85"/></g>`).join('');
+// the same folded paper everywhere: edge-on strips that sag in the middle under weight
+const fanStrip=(L,R,y0,sag,folds=14)=>{const w=(R-L)/folds,pts=[];for(let k=0;k<=folds;k++){const t=k/folds;pts.push([L+k*w,y0+Math.sin(Math.PI*t)*sag+(k%2?16:0)])}
+ return `<g class="clay">${pts.slice(0,-1).map((p,k)=>{const q=pts[k+1];return `<path d="M${p[0]} ${p[1]}L${q[0]} ${q[1]}L${q[0]} ${q[1]+12}L${p[0]} ${p[1]+12}Z" fill="${k%2?'#C4E0FD':'#fff'}"/>`}).join('')}</g>`};
+const CARC=['#E26B2F','#71B2F1','#BCCE17','#F08F92','#705196','#F5A442','#2A856C'];
+const carsOn=(n,L,R,y0,sag)=>{n=Math.min(n,7);return `<g class="clay">${Array.from({length:n},(_,k)=>{const x=597+(k-(n-1)/2)*76,t=(x-L)/(R-L);return car(x,y0+Math.sin(Math.PI*t)*sag+4,CARC[k],.8)}).join('')}</g>`};
+const tapes=(L,R,y0)=>`<g class="clay">${[L+16,R-16].map(x=>`<rect x="${x-26}" y="${y0-6}" width="52" height="34" rx="7" fill="#F6E089" stroke="#DCC775" stroke-width="3"/>`).join('')}</g>`;
+// a sheet half folded, lying on the table, seen from above and in front
+const foldSheet=()=>{const o=[`<path d="M300 690H560L590 800H260Z" fill="#fff"/>`];const xs=[560,600,640,680,720,760,800,840,880];
+ xs.slice(0,-1).forEach((x,k)=>{const y1=k%2?650:690,y2=k%2?690:650,dx=30,dy=110;o.push(`<path d="M${x} ${y1}L${xs[k+1]} ${y2}L${xs[k+1]+dx} ${y2+dy}L${x+dx} ${y1+dy}Z" fill="${k%2?'#C4E0FD':'#fff'}"/>`)});
+ return `<ellipse cx="590" cy="820" rx="340" ry="26" fill="#C5581F" opacity=".16"/><g class="clay">${o.join('')}</g>`};
+const L0=300,R0=894,Y0=372;
+// the full bridge on the big table (Test screen): the sag grows with every car
+const bridgeArt=n=>{const sag=Math.min(n,7)*7;
+ return `<svg class="scene" viewBox="0 0 ${W} ${H}" style="pointer-events:none"><ellipse cx="597" cy="640" rx="430" ry="40" fill="#C5581F" opacity=".18"/>${pile(150,640)}${pile(854,640)}${fanStrip(L0,R0,Y0,sag)}${carsOn(n,L0,R0,Y0,sag)}</svg>`};
+// the same bridge as a small picture on a little table: steps, today's card, the badge
+const dio=(mode,vb)=>{const sag=mode==='cars'?10:mode==='done'?7:0;
+ let o=`<rect x="0" y="0" width="1194" height="1200" fill="#CFE6FB"/><path d="M0 560C200 520 420 540 597 548C780 540 990 515 1194 545V700H0Z" fill="#BCCE17"/><path d="M150 600H1044L1300 1160H-106Z" fill="#F8B699"/><path d="M150 600H1044" stroke="#FED1BE" stroke-width="8"/><ellipse cx="597" cy="640" rx="430" ry="40" fill="#C5581F" opacity=".16"/>`;
+ if(mode==='fold')o+=foldSheet();else o+=pile(150,640)+pile(854,640);
+ if(['tape','cars','done'].includes(mode))o+=fanStrip(L0,R0,Y0,sag);
+ if(mode==='tape')o+=tapes(L0,R0,Y0);
+ if(mode==='cars')o+=carsOn(2,L0,R0,Y0,sag);
+ if(mode==='done')o+=carsOn(1,L0,R0,Y0,sag);
+ return `<svg viewBox="${vb||(mode==='fold'?'110 420 974 640':'110 230 974 640')}" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">${o}</svg>`};
+const STEPMODE=['piles','fold','tape','cars'];
+
+// ---------- the screens ----------
+const S={kid:'vivi',stars:3,got:{},guess:0,step:1,cars:0,done:false};
+const steps=['Make two piles of books, a little apart.','Fold one sheet like a fan.','Lay the fan across the gap. Tape the ends.','Put your cars on, one at a time.'];
+const stepArt=n=>dio(STEPMODE[n-1]);
+const FIND=[['paper','Paper'],['books','Books'],['tape','Tape'],['cars','Toy cars']];
+
+const screens={
+ who:()=>meadow()+`<div class="ui"><h1 class="pop" style="margin-top:56px">Who's playing?</h1>
+  ${Object.keys(KIDS).map((k,i)=>`<button class="pod pop d${i+1}" style="left:${170+i*310}px" data-go="kid:${k}" aria-label="${KIDS[k]}">
+   <svg width="250" height="420" viewBox="0 0 250 420" style="position:absolute;inset:0"><ellipse cx="125" cy="392" rx="130" ry="30" fill="#2A5A10" opacity=".18"/><g class="clay"><ellipse cx="125" cy="380" rx="118" ry="34" fill="${shade(ART.fbg[k],-.3)}"/><rect x="7" y="230" width="236" height="150" fill="${shade(ART.fbg[k],-.18)}"/><ellipse cx="125" cy="230" rx="118" ry="34" fill="${shade(ART.fbg[k],.25)}"/><ellipse cx="125" cy="230" rx="96" ry="24" fill="${ART.fbg[k]}"/></g></svg>
+   <div class="head clay bob" style="animation-delay:${i*.4}s">${av(k)}</div><div class="name">${KIDS[k]}</div></button>`).join('')}</div>`,
+
+ home:()=>meadow()+`<div class="ui">
+  <div class="clay pop" style="position:absolute;left:360px;top:470px;width:250px" >${ART.dog.replace('<svg','<svg width="250"')}</div>
+  <div class="bubble pop d3" style="left:330px;top:370px">Let's build!</div>
+  <div class="chip pop"><div class="av">${av(S.kid)}</div>${KIDS[S.kid]}<span class="stars">${I.star}${S.stars}</span></div>
+  <button class="round pop" style="right:28px;top:30px" data-say="Today: make a paper bridge!" aria-label="Listen">${I.ear}</button>
+  <div class="card today pop d2"><div class="clip"></div><div class="kicker">TODAY'S ADVENTURE</div>
+   <div class="pic">${dio('done')}</div><div class="title">Paper bridge</div>
+   <div class="row">${bar(S.done?5:0,5)}<span>${S.done?'5':'0'} of 5</span></div>
+   <div style="text-align:center"><button class="btn" data-go="find">${I.play}${S.done?'Play again':'Play'}</button></div></div>
+  <div class="dock pop d4">${[['explorers','Explorers','#E26B2F'],['discover','Discover','#BCCE17'],['stories','Stories','#F08F92'],['create','Create','#71B2F1'],['club','Club','#003F85'],['roam','Roam','#F5A442']].map(([k,t,c],i)=>`<button class="place ${i?'':'on'}" data-place="${k}"><span class="tile" style="background:${c}"><span class="clay">${ART.places[k].replace('<svg','<svg width="66" height="66"')}</span></span>${t}</button>`).join('')}</div></div>`,
+
+ find:()=>{const n=FIND.filter(([k])=>S.got[k]).length;return yard()+`<div class="ui">${hud(0,'Find these things. Tap each one when you have it.')}
+  <div style="position:absolute;left:0;right:0;top:150px"><h1 class="pop">Find these things</h1><p class="sub pop d1">Tap each one when you have it.</p></div>
+  <div class="items">${FIND.map(([k,t],i)=>`<button class="item pop d${i+2} ${S.got[k]?'got':''}" data-got="${k}" aria-pressed="${!!S.got[k]}">${k==='tape'?`<span class="tag">${I.grown}A grown-up helps</span>`:''}${art(ART[k])}<span class="nm">${t}</span>${S.got[k]?`<span class="check">${I.tick}</span>`:''}</button>`).join('')}</div>
+  <div class="foot"><div class="count pop d5">${bar(n,4,'green')}${n} of 4</div><button class="btn pop d6 ${n<4?'dim':''}" data-go="${n<4?'nudge':'guess'}">Next${I.next}</button></div></div>`},
+
+ guess:()=>yard()+`<div class="ui">${hud(1,'Guess how many cars your bridge will hold! Tap a number.')}
+  <div style="position:absolute;left:0;right:0;top:150px"><h1 class="pop">Guess how many cars<br>your bridge will hold!</h1><p class="sub pop d1">Tap a number.</p></div>
+  <div class="nums">${[1,2,3,4,5,6].map(v=>`<button class="num pop d${v} ${S.guess===v?'on':''}" data-guess="${v}">${v}</button>`).join('')}</div>
+  ${S.guess?`<div class="bubble pop" style="left:120px;top:470px">I think ${S.guess}!</div>`:''}
+  <div class="clay" style="position:absolute;left:40px;top:540px;width:200px">${ART.carry.replace('<svg','<svg width="200"')}</div>
+  <div class="foot"><button class="btn pop d6 ${S.guess?'':'dim'}" data-go="${S.guess?'build':'nudge'}">Next${I.next}</button></div></div>`,
+
+ build:()=>{const n=S.step;return yard()+`<div class="ui">${hud(2,steps[n-1])}
+  <div class="pop" style="position:absolute;inset:0;pointer-events:none"><div class="card photo"><div class="clip"></div><div class="art">${stepArt(n)}</div></div></div>
+  <div class="steps"><div class="seg pop">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''} ${i===n?'now':''}"></i>`).join('')}</div>
+   <div class="of pop d1">Step ${n} of 4</div><div class="line pop d2">${steps[n-1]}</div>
+   ${n===3?'<span class="warn pop d3">'+I.grown+'Ask a grown-up to help with the tape</span>':''}
+   <div class="row pop d3"><button class="btn white" data-say="${steps[n-1]}">${I.ear.replace('<svg','<svg class="ic"')}Listen</button><button class="btn" data-go="${n<4?'step':'test'}">${n<4?'Next':'Test it!'}${I.next}</button></div></div></div>`},
+
+ test:()=>yard()+bridgeArt(S.cars)+`<div class="ui">${hud(3,'Put your cars on, one at a time. Tap plus each time.')}
+  <div style="position:absolute;left:0;right:0;top:150px"><h1 class="pop">Put cars on, one at a time</h1><p class="sub pop d1">Tap <b style="color:#E26B2F;font-weight:600">+</b> each time you add one.</p></div>
+  <div class="card counter pop d2" id="ctr"><b>${S.cars}</b><span>${S.cars===1?'car':'cars'}</span></div>
+  <div class="foot"><button class="btn" data-go="addcar" aria-label="I added a car">${I.plus}Add a car</button><button class="btn green ${S.cars?'':'dim'}" data-go="${S.cars?'yay':'nudge'}">${I.tick.replace('<svg','<svg class="ic"')}All done</button></div></div>`,
+
+ yay:()=>party()+`<div class="ui">${hud(4,'You did it! Your bridge held '+S.cars+' cars. Folded paper is strong!')}
+  <div class="badge pop d1"><div style="width:230px;height:230px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 16px #F6E089,0 0 0 28px #fff,0 16px 0 28px #D4C8BA">${dio('done','400 200 394 394')}</div></div>
+  <div class="result"><h1 class="pop d2">You did it!</h1>
+   <div class="pair"><div class="card pop d3"><b style="color:#705196">${S.guess||'?'}</b><span>Your guess</span></div><div class="card pop d4"><b style="color:#E26B2F">${S.cars}</b><span>Cars it held</span></div></div>
+   <div class="why pop d5">Folded paper is strong!</div>
+   <div style="margin-top:26px" class="pop d6"><button class="btn white" data-go="again">Try again</button>&nbsp;&nbsp;&nbsp;<button class="btn" data-go="home">${I.home}Home</button></div></div></div>`,
+};
+function shade(hex,k){const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,f=c=>Math.round(k<0?c*(1+k):c+(255-c)*k);return '#'+[r,g,b].map(c=>f(c).toString(16).padStart(2,'0')).join('')}
+
+let cur='who',hist=[];
+const show=(s,push=true)=>{if(push&&cur!==s)hist.push(cur);cur=s;stage.innerHTML=`<div class="screen">${screens[s]()}</div>`};
+// redraw without the entrance animation (for taps that change something on the same screen)
+const redraw=()=>{stage.innerHTML=`<div class="screen" style="animation:none">${screens[cur]().replace(/ pop d\d| pop/g,'')}</div>`};
+
+stage.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.say){blip(520);say(d.say);return}
+ if(d.place){if(d.place==='explorers'){blip(700);show('find')}else{blip(300,.08,'triangle');b.classList.remove('wiggle');void b.offsetWidth;b.classList.add('wiggle')}return}
+ if(d.got){S.got[d.got]=!S.got[d.got];S.got[d.got]?blip(760):blip(420);redraw();
+  if(FIND.every(([k])=>S.got[k])){tune();say('Great! You found them all!')}return}
+ if(d.guess){S.guess=+d.guess;blip(500+S.guess*60);redraw();say('You guessed '+S.guess);return}
+ const g=d.go;if(!g)return;
+ if(g==='back'){blip(380);if(cur==='build'&&S.step>1){S.step--;show('build',false)}else show(hist.pop()||'home',false);return}
+ if(g==='nudge'){blip(260,.1,'triangle');document.querySelectorAll('.item:not(.got),.num,.btn.dim').forEach(x=>{x.classList.remove('wiggle');void x.offsetWidth;x.classList.add('wiggle')});return}
+ if(g.startsWith('kid:')){S.kid=g.slice(4);blip(700);show('home');say('Hi '+KIDS[S.kid]+'!');return}
+ if(g==='step'){blip(640);S.step++;show('build',false);say(steps[S.step-1]);return}
+ if(g==='build'){S.step=1;blip(640);show('build');say(steps[0]);return}
+ if(g==='addcar'){S.cars++;blip(560+S.cars*50,.1,'square',.06);redraw();const c=$('#ctr');c&&c.classList.add('bump');return}
+ if(g==='yay'){S.done=true;S.stars++;tune();show('yay');say('You did it! Your bridge held '+S.cars+(S.cars===1?' car':' cars')+'!');return}
+ if(g==='again'){S.cars=0;S.guess=0;S.step=1;blip(500);hist=['home'];show('guess',false);return}
+ if(g==='home'){hist=[];blip(500);show('home',false);return}
+ blip(640);show(g);
+});
+show('who',false);
+</script>
+</body>
+</html>
