@@ -67,7 +67,6 @@
     meadow.slide.setAttribute('transform', 'translate(' + (-meadow.x).toFixed(1) + ' 0)'); };
   const placePal = () => {
     const p = app.querySelector('.world.meadow+.pal'); if (!p) return;
-    if (p.previousElementSibling.classList.contains('pic')) { const s = Math.max(innerWidth / 1194, innerHeight / 834); p.style.bottom = ((834 - ICA_SCENERY.FEET - 60) * s).toFixed(0) + 'px'; return; } // the friend stands on the front step, clear of the names
     const s = Math.max(innerWidth / ICA_SCENE.W, innerHeight / ICA_SCENE.H);
     p.style.bottom = ((ICA_SCENE.H - ICA_SCENE.feetY) * s).toFixed(0) + 'px';
   };
@@ -263,15 +262,34 @@
       layer = toNodes(C.draw(P)); outer.appendChild(layer); w.insertBefore(outer, band); band.classList.add('over'); standOn(outer, keep, feet, layer);
     }
   };
+  // the painted strips (Figma) keep everything as approved; only their trees are the brand's own,
+  // drawn on top where the painted ones stood: the ring tree and the pine with the hole
+  const LIME = '#BCCE17', TEAL = '#2A856C';
+  const TREES = { // strip height in its own pixels, then each tree: kind, x, ground y, size
+    green: [329, [['ring', 100, 140, 1], ['pine', 1530, 152, 1], ['ring', 1470, 312, .75]]],
+    yellow: [320, [['ring', 82, 172, 1.15], ['pine', 1490, 230, 1.4]]],
+    blue: [305, [['ring', 72, 210, 1.3], ['pine', 1505, 226, 1.45]]],
+    peach: [363, [['ring', 62, 236, 1.5], ['pine', 1515, 236, 1.5]]],
+    lilac: [335, [['ring', 112, 214, 1.4], ['pine', 1462, 214, 1.4]]],
+    purple: [304, [['ring', 90, 168, 1.1], ['pine', 1500, 168, 1.1]]],
+    teal: [330, [['ring', 115, 240, 1.45], ['pine', 1460, 240, 1.5]]],
+    lime: [342, [['ring', 100, 194, 1.25], ['pine', 1485, 194, 1.25]]],
+  };
+  const treesFor = name => { const [h, list] = TREES[name];
+    const ring = name === 'lime' ? TEAL : LIME, pine = name === 'teal' ? LIME : TEAL;
+    return '<svg class="trees" viewBox="0 0 1584 ' + h + '" xmlns="http://www.w3.org/2000/svg">' + list.map(([k, x, y, z]) => k === 'ring'
+      ? ICA_SCENE.ringTree(x, y, z, ring, ring === LIME ? TEAL : '#1D735C') : ICA_SCENE.holePine(x, y, z, pine)).join('') + '</svg>'; };
   const picFor = w => {
     if (w.classList.contains('pic')) return;
     const [a, b] = route().split(':');
     if (a === 'col' && SC.COL[b]) { w.classList.add('pic', 'pic-col'); stageCol(w, b); return; }
     let name = null;
     if (w.classList.contains('six')) name = PIC[hexOf(getComputedStyle(w).backgroundColor)];
+    else if (!w.className.replace(/\b(world|meadow)\b/g, '').trim() || w.classList.contains('trail')) name = 'green';
     if (!name) return;
     w.classList.add('pic', 'pic-' + name); if (name === 'green') w.classList.add('meadow'); // keeps the dog standing on the ground
-    w.insertAdjacentHTML('afterbegin', SC.svg(SC.strip(name)));
+    const strip = document.createElement('i'); strip.className = 'strip'; strip.setAttribute('aria-hidden', 'true');
+    strip.style.backgroundImage = 'url(bg/s-' + name + '.png?v=3)'; strip.innerHTML = treesFor(name); w.prepend(strip);
   };
 
   // ---------- run after every screen change ----------

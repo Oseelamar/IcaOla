@@ -124,7 +124,7 @@
 
   // each collection keeps its own idea, redrawn simply
   const COL = {
-    science: { only: 'bo', grow: 2.3, behindBench: 712, draw: () => '', front: () => bench() + flask(105, 744, 190, '#BCCE17') + rack(250, 744, ['#F08F92', '#F6E089']) + rack(950, 744, ['#705196', '#71B2F1']) + flask(1092, 744, 175, '#E26B2F') },
+    science: { only: 'sprout', grow: 1.25, behindBench: 712, draw: () => '', front: () => bench() + flask(105, 744, 190, '#BCCE17') + rack(250, 744, ['#F08F92', '#F6E089']) + rack(950, 744, ['#705196', '#71B2F1']) + flask(1092, 744, 175, '#E26B2F') },
     build: { fam: 'yellow', draw: P => land(P) + crane(96, 768, 128, 240) + stack(470, 786, 34, ['#BCCE17', '#71B2F1']) + stack(1010, 766, 50, ['#71B2F1', '#F08F92']) + cube(1080, 768, 40, '#BCCE17') + cone(1150, 790, 46) },
     math: { fam: 'peach', noFriends: true, draw: P => land(P) + abacus(120, 762, 170, 170) + ball(760, 744, 26, '#71B2F1') + shadow(766, 770, 26) + pyramid(880, 770, 110, 100, '#2A856C') + stack(1030, 772, 54, ['#F6E089', '#705196']) + cube(1120, 786, 40, '#E26B2F') },
     nature: { fam: 'lime', draw: P => land(P) + flower(60, 762, 200, '#E26B2F') + flower(150, 770, 130, '#F08F92') + bush(250, 770, 26, '#BCCE17') + flower(1040, 770, 125, '#FAF0E6', '#F6E089') + flower(1128, 762, 190, '#705196') },
