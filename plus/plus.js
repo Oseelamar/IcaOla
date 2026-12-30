@@ -306,8 +306,8 @@
     const [a, b] = route().split(':');
     if (a === 'col' && SC.COL[b]) { w.classList.add('pic', 'pic-col'); stageCol(w, b); return; }
     let name = null;
-    if (w.classList.contains('six')) return; // activity screens keep only their own picture
-    if (!w.className.replace(/\b(world|meadow)\b/g, '').trim() || w.classList.contains('trail')) name = 'green';
+    if (w.classList.contains('six')) { if (route() !== 'badge') return; name = PIC[hexOf(getComputedStyle(w).backgroundColor)]; } // activity screens keep only their own picture; the badge screen keeps its ground
+    else if (!w.className.replace(/\b(world|meadow)\b/g, '').trim() || w.classList.contains('trail')) name = 'green';
     if (!name) return;
     w.classList.add('pic', 'pic-' + name); if (name === 'green') w.classList.add('meadow'); // keeps the dog standing on the ground
     const strip = document.createElement('i'); strip.className = 'strip'; strip.setAttribute('aria-hidden', 'true');
