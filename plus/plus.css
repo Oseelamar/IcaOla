@@ -1,0 +1,59 @@
+/* ICA OLA, improved 3D version: additions on top of ../3d/3d.css */
+
+/* ---------- glassy CTA buttons: a thick lip you press into, a soft shine across the top ---------- */
+.pill,.did,.next{position:relative;isolation:isolate}
+.pill,.did{box-shadow:0 6px 0 #002049,0 12px 18px rgba(0,32,73,.22),inset 0 2px 0 rgba(255,255,255,.22);transition:transform .08s,box-shadow .08s}
+.pill::after,.did::after{content:"";position:absolute;left:16px;right:16px;top:6px;height:34%;border-radius:999px;background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,.08));pointer-events:none}
+.pill:active,.did:active{transform:translateY(5px);box-shadow:0 1px 0 #002049,0 4px 8px rgba(0,32,73,.2),inset 0 2px 0 rgba(255,255,255,.2)}
+.pill.q{box-shadow:0 6px 0 #D4C8BA,0 12px 18px rgba(0,40,100,.12),inset 0 2px 0 #fff}
+.pill.q::after{background:linear-gradient(rgba(0,63,133,.07),rgba(0,63,133,0))}
+.pill.q:active{box-shadow:0 1px 0 #D4C8BA,0 4px 8px rgba(0,40,100,.1)}
+.next{box-shadow:0 6px 0 #002049,0 12px 18px rgba(0,32,73,.22),inset 0 2px 0 rgba(255,255,255,.22);transition:transform .08s,box-shadow .08s}
+.next::after{content:"";position:absolute;left:18%;right:18%;top:7%;height:32%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.06));pointer-events:none}
+.next:active{transform:translateY(5px);box-shadow:0 1px 0 #002049}
+
+/* ---------- small progress bar across the top of an activity ---------- */
+.jb{position:fixed;left:50%;top:7px;z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:30px;padding:0 12px 0 6px;border-radius:15px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 6px rgba(0,40,100,.08);pointer-events:none;animation:jbin .5s ease-out both}
+@keyframes jbin{from{opacity:0;transform:translate(-50%,-8px)}}
+.jb .tr{position:relative;display:flex;align-items:center;gap:22px;padding:0 2px}
+.jb .tr::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:rgba(0,63,133,.12)}
+.jb .tr b{position:absolute;left:12px;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:#2A856C;transition:width .6s}
+.jb .n{position:relative;width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#90A9C8;box-shadow:0 2px 0 rgba(0,40,100,.12)}
+.jb .n svg{width:12px;height:12px}
+.jb .n.d{background:#2A856C;color:#fff;box-shadow:0 2px 0 #055845}
+.jb .n.c{width:26px;height:26px;margin:0 -2px;background:#E26B2F;color:#fff;box-shadow:0 2px 0 #A24106,0 0 0 4px rgba(226,107,47,.18)}
+.jb .n.c svg{width:14px;height:14px}
+.jb .lb{font-size:15px;color:#003F85;white-space:nowrap;letter-spacing:.2px}
+
+/* ---------- living backgrounds ---------- */
+.world{overflow:hidden}
+.live{position:absolute;inset:0;pointer-events:none}
+.live .sheen{position:absolute;inset:0;background:linear-gradient(rgba(255,255,255,.34),rgba(255,255,255,0) 52%)}
+.live .sun{position:absolute;right:6%;top:-16vh;width:46vh;height:46vh;border-radius:50%;background:radial-gradient(circle,rgba(255,247,214,.85),rgba(255,247,214,0) 68%);animation:glow 7s ease-in-out infinite}
+@keyframes glow{50%{transform:scale(1.12);opacity:.75}}
+.live .cl{position:absolute;left:0;opacity:.9;animation:cloudgo linear infinite}
+.live .cl svg{width:100%;height:auto}
+@keyframes cloudgo{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+.live .hz{position:absolute;left:-5%;right:-5%;bottom:0;height:40vh}
+.live .hz svg{width:100%;height:100%}
+.live .hz.a{animation:hzdrift 26s ease-in-out infinite alternate}
+.live .hz.b{animation:hzdrift 18s ease-in-out infinite alternate-reverse}
+@keyframes hzdrift{to{transform:translateX(2.5%)}}
+.live .seed{position:absolute;bottom:-4vh;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 0 6px rgba(255,255,255,.6);animation:seed linear infinite}
+@keyframes seed{0%{transform:translate(0,0);opacity:0}10%{opacity:.9}50%{transform:translate(3vw,-55vh)}90%{opacity:.8}100%{transform:translate(-2vw,-110vh);opacity:0}}
+.live .birds{position:absolute;left:0;animation:fly linear infinite}
+@keyframes fly{from{transform:translateX(-12vw)}to{transform:translateX(112vw)}}
+.live .birds path{animation:flap .45s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+.live .birds g:nth-child(2) path{animation-delay:-.2s}
+.live .birds g:nth-child(3) path{animation-delay:-.35s}
+@keyframes flap{to{transform:scaleY(-.55)}}
+.live .plane{position:absolute;left:0;top:18vh;width:64px;animation:plane 19s linear infinite}
+@keyframes plane{0%{transform:translate(-12vw,6vh) rotate(6deg)}25%{transform:translate(25vw,-2vh) rotate(-4deg)}50%{transform:translate(55vw,5vh) rotate(5deg)}75%{transform:translate(85vw,-1vh) rotate(-3deg)}100%{transform:translate(115vw,4vh) rotate(4deg)}}
+.live .ray{position:absolute;top:-10vh;width:14vw;height:120vh;background:linear-gradient(rgba(255,255,255,.28),rgba(255,255,255,0) 70%);transform:rotate(18deg);transform-origin:top;animation:raylight 9s ease-in-out infinite}
+@keyframes raylight{50%{opacity:.35}}
+
+/* characters: their single bob is replaced by part-by-part movement (plus.js) */
+.bobb.rigged{animation:none}
+.rigged{cursor:pointer}
+
+@media (prefers-reduced-motion:reduce){.live *{animation:none!important}}
