@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const here = path.dirname(fileURLToPath(import.meta.url));
+const V = Date.now().toString(36); // new on every build, so browsers fetch fresh files
 let s = fs.readFileSync(path.join(here, '../3d/index.html'), 'utf8');
 
 // clearer words for 5-year-olds (each old line must exist exactly as written)
@@ -24,8 +25,8 @@ for (const [a, b] of words) {
   if (!n) throw new Error('wording not found: ' + a);
   s = s.split(a).join(b);
 }
-s = s.replace('href="3d.css"', 'href="../3d/3d.css"><link rel="stylesheet" href="plus.css"')
+s = s.replace('href="3d.css"', 'href="../3d/3d.css"><link rel="stylesheet" href="plus.css?v=' + V + '"')
   .replace('<title>', '<title>')
-  .replace(/<\/body>/, '<script src="scene.js"></script><script src="plus.js"></script></body>');
+  .replace(/<\/body>/, '<script src="scene.js?v=' + V + '"></script><script src="plus.js?v=' + V + '"></script></body>');
 fs.writeFileSync(path.join(here, 'index.html'), s);
 console.log('plus/index.html', Math.round(s.length / 1024), 'KB');
