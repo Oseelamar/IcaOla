@@ -98,3 +98,29 @@
 /* the profiles sit a little higher, so the land has room below them */
 .world.meadow~.mid:has(.kids){translate:0 -96px}
 .world.pic>svg.band.over{display:block}
+
+/* ---------- directions: the picture sits in a ring-bound card, like a little notebook ---------- */
+.pin.binder{padding:62px 22px 22px;background:#FFFBF5;border-radius:38px;box-shadow:0 10px 0 #D9895B,0 22px 40px rgba(120,60,20,.16)}
+.pin.binder::before,.pin.binder::after{display:none}
+.pin.binder>.rings{position:absolute;left:12%;right:12%;top:-20px;display:flex;justify-content:space-between;pointer-events:none}
+.pin.binder>.rings>i{width:26px;height:48px;border-radius:12px;background:#C9774A;box-shadow:inset -6px 0 0 rgba(0,0,0,.12),inset 0 4px 0 rgba(255,255,255,.18)}
+.pin.binder>.bh{position:absolute;left:30px;right:26px;top:18px;display:flex;align-items:center;justify-content:space-between;font:700 30px/1 Outfit,sans-serif;color:#7A4A2B}
+.pin.binder>.bh>i{font-style:normal;width:36px;height:36px;border-radius:50%;background:#C9A58C;color:#fff;display:grid;place-items:center;font-size:18px}
+.pin.binder .big{border-radius:26px;overflow:hidden;background:#F4ECE3}
+
+/* ---------- find these: tap a thing, it lights up with a big tick; the button waits until all are found ---------- */
+.need-hint{margin:6px 0 0;font:600 22px/1.2 Outfit,sans-serif;color:#003F85;opacity:.85}
+.it .ck{transform:none!important;background:#fff!important;border:5px dashed #F09870!important;animation:tapme 1.6s ease-in-out infinite}
+.it .ck svg{transform:scale(0)!important}
+.it[aria-pressed="true"] .ck{background:#2A856C!important;border:5px solid #fff!important;box-shadow:0 0 0 5px #2A856C;animation:gotit .5s cubic-bezier(.3,1.9,.5,1)}
+.it[aria-pressed="true"] .ck svg{transform:none!important}
+.it[aria-pressed="true"] .a{border-radius:50%;box-shadow:0 0 0 8px #2A856C,0 10px 24px rgba(42,133,108,.3)}
+.it[aria-pressed="true"] small{color:#2A856C;font-weight:700}
+.it.nudge{animation:nudge .5s ease-in-out}
+@keyframes tapme{0%,100%{scale:1}50%{scale:1.12}}
+@keyframes gotit{0%{scale:.4}100%{scale:1}}
+@keyframes nudge{0%,100%{translate:0}25%{translate:-8px 0}75%{translate:8px 0}}
+.pill.wait{filter:saturate(.35);opacity:.75}
+.pill.ready{animation:readypulse 1.4s ease-in-out infinite}
+@keyframes readypulse{0%,100%{scale:1}50%{scale:1.06}}
+@media (prefers-reduced-motion:reduce){.it .ck,.pill.ready,.it.nudge{animation:none}}

@@ -22,6 +22,7 @@
     if (w.querySelector(':scope>.live') || w.classList.contains('leap')) return;
     const c = getComputedStyle(w).backgroundColor, k = w.className;
     let h = '<i class="sheen"></i>';
+    if (/\bsix\b/.test(k) && !route().startsWith('col:')) { const el = document.createElement('div'); el.className = 'live'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = h; w.prepend(el); return; }
     if (/\bdesk\b/.test(k)) {
       h += '<i class="ray" style="left:8%"></i><i class="ray" style="left:30%;animation-delay:-4s;width:8vw"></i>' + '';
     } else if (w.classList.contains('pic')) {
@@ -130,6 +131,27 @@
   if (!still) requestAnimationFrame(tick);
 
   // ---------- step screens: a clean table in perspective, nothing else on it ----------
+  const onTable = () => {
+    const sh = (x, y, rx, ry) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="#8A4A22" fill-opacity=".16"/>';
+    // paper: three sheets, slightly turned, each with a thin edge
+    let p = sh(250, 752, 150, 22);
+    [[0, '#E9E2DA'], [-7, '#F3EEE8'], [-14, '#FFFFFF']].forEach(([d, c], i) => { const o = i * 6 - 6;
+      p += '<path d="M' + (150 + o) + ' ' + (722 + d) + 'L' + (330 + o) + ' ' + (712 + d) + 'L' + (360 + o) + ' ' + (752 + d) + 'L' + (168 + o) + ' ' + (764 + d) + 'Z" fill="' + c + '"/>'
+        + '<path d="M' + (168 + o) + ' ' + (764 + d) + 'L' + (360 + o) + ' ' + (752 + d) + 'L' + (360 + o) + ' ' + (757 + d) + 'L' + (168 + o) + ' ' + (769 + d) + 'Z" fill="#D8CFC4"/>'; });
+    // tape: a roll lying flat, the table showing through the middle
+    const tx = 905, ty = 700;
+    p += sh(tx + 8, ty + 36, 70, 16)
+      + '<path d="M' + (tx - 58) + ' ' + ty + 'V' + (ty + 24) + 'A58 22 0 0 0 ' + (tx + 58) + ' ' + (ty + 24) + 'V' + ty + 'Z" fill="#D9862F"/>'
+      + '<ellipse cx="' + tx + '" cy="' + ty + '" rx="58" ry="22" fill="#F5A442"/><ellipse cx="' + (tx - 10) + '" cy="' + (ty - 5) + '" rx="34" ry="11" fill="#F8BE6E" opacity=".6"/>'
+      + '<ellipse cx="' + tx + '" cy="' + (ty + 1) + '" rx="27" ry="10" fill="#E3AE8A"/><path d="M' + (tx - 27) + ' ' + (ty + 1) + 'A27 10 0 0 1 ' + (tx + 27) + ' ' + (ty + 1) + 'V' + (ty + 7) + 'A27 10 0 0 0 ' + (tx - 27) + ' ' + (ty + 7) + 'Z" fill="#C98E68"/>';
+    // ruler: lying on the table, lit on top with a darker edge and little marks
+    const R = [[790, 772], [1100, 742], [1112, 764], [800, 796]];
+    p += sh(950, 786, 170, 18) + '<path d="M' + R[3][0] + ' ' + R[3][1] + 'L' + R[2][0] + ' ' + R[2][1] + 'V' + (R[2][1] + 8) + 'L' + R[3][0] + ' ' + (R[3][1] + 8) + 'Z" fill="#D8B93A"/>'
+      + '<path d="M' + R.map(q => q.join(' ')).join('L') + 'Z" fill="#F6E089"/>';
+    for (let i = 1; i < 15; i++) { const t = i / 15, x = 790 + 310 * t, y = 772 - 30 * t, L = i % 5 ? 8 : 14;
+      p += '<path d="M' + (x + 2).toFixed(1) + ' ' + y.toFixed(1) + 'l' + (L * .4).toFixed(1) + ' ' + L + '" stroke="#003F85" stroke-opacity=".55" stroke-width="2.5" stroke-linecap="round"/>'; }
+    return p;
+  };
   const table = w => {
     if (!w.classList.contains('desk') || w.querySelector(':scope>.tbl')) return;
     w.insertAdjacentHTML('beforeend', '<svg class="tbl" viewBox="0 0 1194 834" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs>'
@@ -138,7 +160,7 @@
       + '<path d="M150 640H1044L1394 834H-200Z" fill="url(#tt)"/>'
       + [-3, -2, -1, 0, 1, 2, 3].map(i => '<path d="M' + (597 + i * 128) + ' 640L' + (597 + i * 300) + ' 834" stroke="#fff" stroke-opacity=".16" stroke-width="2"/>').join('')
       + '<path d="M420 640H640L700 834H300Z" fill="url(#tl)"/>'
-      + '<path d="M150 640H1044" stroke="#fff" stroke-width="4" stroke-opacity=".8"/><path d="M150 643H1044" stroke="#D99B76" stroke-width="2" stroke-opacity=".5"/></svg>');
+      + '<path d="M150 640H1044" stroke="#fff" stroke-width="4" stroke-opacity=".8"/><path d="M150 643H1044" stroke="#D99B76" stroke-width="2" stroke-opacity=".5"/>' + onTable() + '</svg>');
   };
 
   // ---------- Hooray: a little floating meadow stage, the dog and friends celebrating ----------
@@ -284,19 +306,40 @@
     const [a, b] = route().split(':');
     if (a === 'col' && SC.COL[b]) { w.classList.add('pic', 'pic-col'); stageCol(w, b); return; }
     let name = null;
-    if (w.classList.contains('six')) name = PIC[hexOf(getComputedStyle(w).backgroundColor)];
-    else if (!w.className.replace(/\b(world|meadow)\b/g, '').trim() || w.classList.contains('trail')) name = 'green';
+    if (w.classList.contains('six')) return; // activity screens keep only their own picture
+    if (!w.className.replace(/\b(world|meadow)\b/g, '').trim() || w.classList.contains('trail')) name = 'green';
     if (!name) return;
     w.classList.add('pic', 'pic-' + name); if (name === 'green') w.classList.add('meadow'); // keeps the dog standing on the ground
     const strip = document.createElement('i'); strip.className = 'strip'; strip.setAttribute('aria-hidden', 'true');
     strip.style.backgroundImage = 'url(bg/s-' + name + '.png?v=3)'; strip.innerHTML = treesFor(name); w.prepend(strip);
   };
 
+  const binder = () => {
+    const pin = app.querySelector('.step .pin'); if (!pin || pin.classList.contains('binder')) return;
+    const n = (route().match(/act:(\d+)/) || [])[1] || '1';
+    pin.classList.add('binder');
+    pin.insertAdjacentHTML('afterbegin', '<span class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="bh"><b>Step ' + n + '</b></span>');
+  };
+  const findThings = () => {
+    if (route() !== 'need') return; const box = app.querySelector('.sx [data-have]')?.closest('.in'); if (!box || box.__find) return; box.__find = 1;
+    const h = box.querySelector('h1'); if (h) { h.textContent = 'Can you find these?'; h.insertAdjacentHTML('afterend', '<p class="need-hint">Tap each one when you have it.</p>'); }
+    const go = box.querySelector('.pill[data-go]'); if (!go) return;
+    const label = [...go.childNodes].find(n => n.nodeType === 3);
+    const must = () => [...box.querySelectorAll('.it[data-have]:not(.nice)')];
+    const update = () => { const left = must().filter(b => b.getAttribute('aria-pressed') !== 'true').length;
+      go.classList.toggle('wait', left > 0); go.classList.toggle('ready', !left);
+      if (label) label.nodeValue = left ? (left === 1 ? 'Find 1 more' : 'Find ' + left + ' more') : 'I found them!'; };
+    box.addEventListener('click', e => { if (e.target.closest('.it')) setTimeout(update, 0); });
+    go.addEventListener('click', e => { if (!go.classList.contains('wait')) return; e.preventDefault(); e.stopImmediatePropagation();
+      must().filter(b => b.getAttribute('aria-pressed') !== 'true').forEach(b => { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }); }, true);
+    update();
+  };
+
   // ---------- run after every screen change ----------
   const onScreen = () => {
     const w = app.querySelector(':scope>.world');
     if (w) { swapPoses(app); picFor(w); if (!w.classList.contains('pic')) meadowFor(w); table(w); if (!still) live(w); }
-    placePal();
+    placePal(); binder(); findThings();
     popIn();
     requestAnimationFrame(() => { tidyStage(); hooray(); });
   };
