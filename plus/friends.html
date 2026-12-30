@@ -35,9 +35,10 @@ p.sub{font-size:16px;opacity:.75;margin-top:-8px}
 <script>
 (() => {
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const CAST = [['girl', 'The girl'], ['sprout', 'Green friend'], ['posy', 'Flower friend'], ['tok', 'Tall friend'], ['dew', 'Drop friend'], ['bo', 'Robot'], ['dog', 'The dog']];
+const CAST = [['girl', 'The girl'], ['sprout', 'Green friend'], ['posy', 'Flower friend'], ['tok', 'Dog, sitting up'], ['dew', 'Drop friend'], ['bo', 'Robot'], ['dog', 'The dog']];
 const MOVES = { person: [['idle', 'Idle'], ['wave', 'Wave'], ['jump', 'Jump'], ['bend', 'Bend'], ['bow', 'Bow'], ['cheer', 'Cheer'], ['dance', 'Dance'], ['walk', 'Walk'], ['look', 'Look around']],
   bo: [['idle', 'Idle'], ['jump', 'Jump'], ['bend', 'Bend'], ['bow', 'Bow'], ['cheer', 'Cheer'], ['dance', 'Dance'], ['walk', 'Walk']],
+  sit: [['idle', 'Idle'], ['beg', 'Beg'], ['sniff', 'Sniff'], ['ears', 'Ears up'], ['wiggle', 'Happy wiggle'], ['shake', 'Shake'], ['hop', 'Hop'], ['howl', 'Howl']],
   dog: [['idle', 'Idle'], ['walk', 'Walk'], ['hop', 'Hop'], ['happy', 'Happy'], ['paw', 'Give a paw'], ['look', 'Look up']] };
 const pathG = document.getElementById('path'); let px = 0;
 for (let i = -1; i < 12; i++) pathG.insertAdjacentHTML('beforeend', `<ellipse cx="${i * 90}" cy="${398 + (i % 3) * 14}" rx="16" ry="5" fill="#C2B56A" opacity=".5"/>`);
@@ -56,12 +57,12 @@ for (const [k] of CAST) {
 let cur = 'girl';
 const who = document.getElementById('who'), moves = document.getElementById('moves');
 CAST.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.k = k; b.onclick = () => pick(k); who.appendChild(b); });
-const play = m => { P[cur].set(m); for (const k in SM) { const list = MOVES[k === 'dog' ? 'dog' : k === 'bo' ? 'bo' : 'person'].map(x => x[0]); SM[k].set(list.includes(m) ? m : 'idle'); }
+const play = m => { P[cur].set(m); for (const k in SM) { const list = MOVES[k === 'dog' ? 'dog' : k === 'tok' ? 'sit' : k === 'bo' ? 'bo' : 'person'].map(x => x[0]); SM[k].set(list.includes(m) ? m : 'idle'); }
   [...moves.children].forEach(b => b.classList.toggle('on', b.dataset.m === m)); };
 function pick(k) { cur = k; document.querySelectorAll('#big [data-c], svg [data-c]').forEach(g => g.classList.toggle('on', g.dataset.c === k));
   document.querySelectorAll('.stage [data-c]').forEach(g => g.classList.toggle('on', g.dataset.c === k));
   [...who.children].forEach(b => b.classList.toggle('on', b.dataset.k === k));
-  moves.innerHTML = ''; (MOVES[k === 'dog' ? 'dog' : k === 'bo' ? 'bo' : 'person']).forEach(([m, n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.m = m; b.onclick = () => play(m); moves.appendChild(b); });
+  moves.innerHTML = ''; (MOVES[k === 'dog' ? 'dog' : k === 'tok' ? 'sit' : k === 'bo' ? 'bo' : 'person']).forEach(([m, n]) => { const b = document.createElement('button'); b.textContent = n; b.dataset.m = m; b.onclick = () => play(m); moves.appendChild(b); });
   P[k].set('idle'); [...moves.children][0].classList.add('on'); history.replaceState(null, '', '#' + k); }
 document.querySelectorAll('.stage [data-c]').forEach(g => { g.style.cursor = 'pointer'; g.addEventListener('pointerdown', () => play('tap')); });
 document.querySelector('#big-dog').__sc = 7.2;
