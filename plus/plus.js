@@ -93,11 +93,34 @@
       if (g.closest('.lart') || !g.getBBox().width) return; // hidden drawings (the tall layout) are rigged when shown
       const p = addDog(g, g === palDog ? { walk: slideFor(g) } : {}); if (p && g === palDog) walker = p;
     });
+    tidyFriends();
   };
+  // ---------- the other brand friends, rigged the same way (people.js); only their pose and gesture change ----------
+  const KINDS = Object.entries(ICA_PEOPLE.SPECS).map(([k, S]) => [k, S.anchor]);
+  const kindOf = g => { const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)\s*$/.exec(g.getAttribute('transform') || ''); if (!m) return null;
+    const x = -m[1], y = -m[2]; const hit = KINDS.find(([, [ax, ay]]) => Math.abs(ax - x) < .06 && Math.abs(ay - y) < .06); return hit ? hit[0] : null; };
+  // a gentle, friendly move now and then; the sitting dog does dog things, never human ones
+  const NOW_AND_THEN = { person: ['wave', 'look', 'cheer', 'dance', 'bend'], bo: ['jump', 'dance', 'bow'], dog: ['beg', 'sniff', 'ears', 'wiggle', 'shake'] };
+  const friends = new Set();
+  const addFriend = (g, kind) => {
+    if (g.__friend) return g.__friend;
+    const r = ICA_PEOPLE.rig(g, kind); if (!r) return null; r.phase = Math.random() * 5;
+    const p = ICA_PEOPLE.player(r); p.pool = NOW_AND_THEN[kind === 'tok' ? 'dog' : kind === 'bo' ? 'bo' : 'person'];
+    p.next = performance.now() + 2500 + Math.random() * 6000; g.__friend = p; friends.add(p);
+    g.style.cursor = 'pointer'; g.addEventListener('pointerdown', () => p.set('tap'));
+    p.frame(performance.now()); return p;
+  };
+  const tidyFriends = () => app.querySelectorAll('g[transform]').forEach(g => {
+    if (g.__friend || g.closest('.lart')) return; const k = kindOf(g); if (!k || !g.getBBox().width) return; addFriend(g, k);
+  });
+  addEventListener('resize', () => requestAnimationFrame(tidyStage)); // friends drawn only in the other layout get rigged when it shows
   let nextWalk = performance.now() + 2500;
   const tick = now => {
     requestAnimationFrame(tick);
     for (const p of dogs) { if (!p.r.root.isConnected) { dogs.delete(p); continue; } p.frame(now); }
+    for (const p of friends) { if (!p.r.root.isConnected) { friends.delete(p); continue; }
+      if (now > p.next) { if (p.move === 'idle') p.set(p.pool[Math.floor(Math.random() * p.pool.length)]); p.next = now + 7000 + Math.random() * 6000; }
+      p.frame(now); }
     if (walker && now > nextWalk) { const w = walker; w.set('walk'); nextWalk = now + 8000 + Math.random() * 3000;
       setTimeout(() => { if (w.move === 'walk') w.set('idle'); }, 2600); }
   };
