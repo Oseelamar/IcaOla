@@ -201,7 +201,7 @@
   const toNodes = inner => { const d = new DOMParser().parseFromString(SC.svg(inner), 'image/svg+xml').documentElement;
     const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'scenery'); [...d.childNodes].forEach(c => g.appendChild(document.importNode(c, true))); return g; };
   // the brand characters, found by the centre of their original drawing (every pose of each one)
-  const XA = [552.995, 553, 723.64, 633.24, 461.42, 367.72, 792.55, 792.02];
+  const XA = [552.995, 553, 553.3, 723.64, 633.24, 461.42, 367.72, 792.55, 792.02];
   const isChar = g => { const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)\s*$/.exec(g.getAttribute('transform') || ''); return !!m && XA.some(a => Math.abs(a + +m[1]) < .6); };
   const charsIn = sv => { const all = [...sv.querySelectorAll('g[transform]')].filter(isChar); return all.filter(g => !all.some(o => o !== g && o.contains(g))); };
   const SKIP = /^(defs|mask|clipPath|linearGradient|radialGradient|style)$/;
@@ -217,13 +217,41 @@
       const e = document.createElementNS(NS, 'ellipse'); const cx = ((r.left + r.right) / 2 - m.e) / m.a, rx = r.width / m.a * .38;
       e.setAttribute('cx', cx.toFixed(1)); e.setAttribute('cy', feet); e.setAttribute('rx', rx.toFixed(1)); e.setAttribute('ry', (rx * .22).toFixed(1));
       e.setAttribute('fill', '#0B2747'); e.setAttribute('fill-opacity', '.13'); layer.appendChild(e); }); };
+  const kindOfX = g => { const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)\s*$/.exec(g.getAttribute('transform') || ''); if (!m) return null;
+    const hit = BK.find(([x]) => Math.abs(x + +m[1]) < 1); return hit ? hit[1] : null; };
+  // every other pose of a friend gives way to the worked-on drawing, at the same place and scale; it then moves with its rig
+  const BK = [[553, 'girl'], [723.6, 'sprout'], [633.2, 'posy'], [367.7, 'dew'], [792.3, 'bo']];
+  const swapPoses = root => root.querySelectorAll('g[transform]').forEach(g => {
+    if (!g.isConnected || g.__swapped) return;
+    const m = /^(.*?)scale\(([-\d.e]+)(?:[ ,]+[-\d.e]+)?\)\s*translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)\s*$/.exec(g.getAttribute('transform') || ''); if (!m) return;
+    const kind = kindOfX(g); if (!kind || !window.ICA_BASES || !ICA_BASES[kind]) return;
+    const A = ICA_PEOPLE.SPECS[kind].anchor; if (Math.abs(A[0] + +m[3]) < .06 && Math.abs(A[1] + +m[4]) < .06) return; // already the worked-on one
+    const d = new DOMParser().parseFromString('<svg xmlns="' + NS + '">' + ICA_BASES[kind] + '</svg>', 'image/svg+xml').documentElement.firstElementChild;
+    const b = document.importNode(d, true); b.setAttribute('transform', m[1] + 'scale(' + m[2] + ') translate(' + (-A[0]) + ' ' + (-A[1]) + ')'); b.__swapped = true;
+    g.parentNode.replaceChild(b, g); });
   const stageCol = (w, key) => {
     const C = SC.COL[key]; if (!C || w.__staged) return; w.__staged = true;
     const P = SC.FAM[C.fam]; const feet = C.feet || SC.FEET;
     const st = [...app.querySelectorAll('svg.st')].find(s => s.getBoundingClientRect().width);
     const band = w.querySelector(':scope>svg.band');
     const host = band ? null : st; let layer, ref;
+    if (host && C.only) { // one friend only, standing behind the lab bench: just the top half shows
+      host.style.overflow = 'visible';
+      const all = charsIn(host), one = all.find(g => kindOfX(g) === C.only); hideRest(host, one ? [one] : [], host.viewBox.baseVal);
+      all.forEach(g => { if (g !== one) g.style.display = 'none'; });
+      layer = toNodes(C.draw()); const sky = [...host.children].find(c => c.tagName === 'rect' && c.style.display !== 'none');
+      host.insertBefore(layer, sky ? sky.nextSibling : host.firstChild);
+      let top = one; while (top && top.parentNode !== host) top = top.parentNode;
+      const front = toNodes(C.front()); host.insertBefore(front, top ? top.nextSibling : null);
+      if (one && C.grow) one.setAttribute('transform', one.getAttribute('transform').replace(/scale\(([-\d.e]+)(?:[ ,]+([-\d.e]+))?\)/, (q, k) => 'scale(' + (k * C.grow) + ')'));
+      if (one) { const m = host.getScreenCTM(), r = one.getBoundingClientRect(), pm = one.parentNode.getScreenCTM();
+        if (m && pm && r.height) { const h = r.height / m.d, want = C.behindBench + h * .42; // the bench edge hides its lower part
+          const dx = (597 * m.a + m.e - (r.left + r.right) / 2) / pm.a, dy = (want * m.d + m.f - r.bottom) / pm.d;
+          const w2 = document.createElementNS(NS, 'g'); w2.setAttribute('transform', 'translate(' + dx.toFixed(1) + ' ' + dy.toFixed(1) + ')'); one.parentNode.insertBefore(w2, one); w2.appendChild(one); } }
+      return;
+    }
     if (host) { // the scene is drawn inside the collection's own picture, behind its characters
+      host.style.overflow = 'visible';
       const keep = C.noFriends ? [] : charsIn(host); hideRest(host, keep, host.viewBox.baseVal);
       layer = toNodes(C.draw(P)); const sky = [...host.children].find(c => c.tagName === 'rect' && c.style.display !== 'none');
       host.insertBefore(layer, sky ? sky.nextSibling : host.firstChild); ref = host;
@@ -241,7 +269,6 @@
     if (a === 'col' && SC.COL[b]) { w.classList.add('pic', 'pic-col'); stageCol(w, b); return; }
     let name = null;
     if (w.classList.contains('six')) name = PIC[hexOf(getComputedStyle(w).backgroundColor)];
-    else if (!w.className.replace(/\b(world|meadow)\b/g, '').trim() || w.classList.contains('trail')) name = 'green';
     if (!name) return;
     w.classList.add('pic', 'pic-' + name); if (name === 'green') w.classList.add('meadow'); // keeps the dog standing on the ground
     w.insertAdjacentHTML('afterbegin', SC.svg(SC.strip(name)));
@@ -250,7 +277,7 @@
   // ---------- run after every screen change ----------
   const onScreen = () => {
     const w = app.querySelector(':scope>.world');
-    if (w) { picFor(w); if (!w.classList.contains('pic')) meadowFor(w); table(w); if (!still) live(w); }
+    if (w) { swapPoses(app); picFor(w); if (!w.classList.contains('pic')) meadowFor(w); table(w); if (!still) live(w); }
     placePal();
     popIn();
     requestAnimationFrame(() => { tidyStage(); hooray(); });

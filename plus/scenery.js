@@ -23,12 +23,9 @@
 
   // ---------- brand shapes ----------
   const TRUNK = '#B4562A';
-  const tree = (x, y, r, c) => { const th = r * .95;
-    return shadow(x + r * .25, y, r * 1.05) + post(x, y, r * .3, th + r * .4, TRUNK) + ball(x, y - th - r * .72, r, c); };
-  const pine = (x, y, h, c) => { let s = shadow(x + h * .08, y, h * .34) + post(x, y, h * .09, h * .22, TRUNK);
-    [[.16, .62, .30], [.38, .5, .32], [.58, .36, .42]].forEach(([b, w, t]) => { const by = y - h * b, ty = by - h * t, hw = h * w / 2;
-      s += poly([[x, ty], [x - hw, by], [x + hw * .12, by + h * .03]], c) + poly([[x, ty], [x + hw * .12, by + h * .03], [x + hw, by - h * .01]], dk(c)); });
-    return s; };
+  // the brand trees come from the meadow (scene.js): the ring tree and the pine with the hole
+  const tree = (x, y, r, c) => ICA_SCENE.ringTree(x, y, r / 46, c, c === '#2A856C' ? '#1D735C' : '#2A856C');
+  const pine = (x, y, h, c) => ICA_SCENE.holePine(x, y, h / 150, c);
   const bush = (x, y, r, c) => shadow(x + r * .2, y, r * 1.1) + ball(x - r * .55, y - r * .45, r * .62, c) + ball(x + r * .45, y - r * .42, r * .58, c) + ball(x, y - r * .7, r * .72, c);
   const leaf = (x, y, dx, dy, c) => { const m = [x + dx / 2, y + dy / 2], nx = -dy * .32, ny = dx * .32;
     return '<path d="M' + f(x) + ' ' + f(y) + 'Q' + f(m[0] + nx) + ' ' + f(m[1] + ny) + ' ' + f(x + dx) + ' ' + f(y + dy) + 'Z" fill="' + c + '"/>'
@@ -92,22 +89,22 @@
   const stone = (x, y, rx, c = '#FAF0E6') => '<ellipse cx="' + f(x) + '" cy="' + f(y + 3) + '" rx="' + f(rx) + '" ry="' + f(rx * .32) + '" fill="' + dk(c, .25) + '"/><ellipse cx="' + f(x) + '" cy="' + f(y) + '" rx="' + f(rx) + '" ry="' + f(rx * .3) + '" fill="' + c + '"/>';
 
   // ---------- the ground: low terraces with a lit top and a shaded front edge ----------
-  const W = 1194, B = 834;
-  const edge = (y0, a, ph) => { const p = []; for (let x = 0; x <= W; x += 22) p.push([x, y0 + a * Math.sin(x / 170 + ph) + a * .5 * Math.sin(x / 61 + ph * 2)]); return p; };
+  const W = 1194, B = 834, XL = -900, XR = W + 900, BB = B + 600; // drawn past the edges so wide or tall screens are filled
+  const edge = (y0, a, ph) => { const p = []; for (let x = XL; x <= XR; x += 22) p.push([x, y0 + a * Math.sin(x / 170 + ph) + a * .5 * Math.sin(x / 61 + ph * 2)]); return p; };
   const band = (top, bot, c) => poly(top.concat(bot.slice().reverse()), c);
   const down = (p, d) => p.map(([x, y]) => [x, y + d]);
   const FEET = 770; // where characters stand
   const land = P => { const e1 = edge(704, 4, 0), e2 = edge(728, 5, 1.7), e3 = edge(786, 5, 3.1);
-    const far = [[0, 682]].concat(edge(670, 10, .6).slice(1, -1)).concat([[W, 676]]);
-    return band(far, [[0, B], [W, B]], lt(P.hill, .45))
+    const far = edge(670, 10, .6);
+    return band(far, [[XL, BB], [XR, BB]], lt(P.hill, .45))
       + band(e1, down(e2, 0), lt(P.top, .14)) + band(e2, down(e2, 14), dk(P.top, .2))
       + band(down(e2, 14), e3, P.top) + band(e3, down(e3, 15), dk(P.top, .24))
-      + band(down(e3, 15), [[0, B], [W, B]], dk(P.top, .06))
-      + [[250, 0], [520, 1], [700, 0], [960, 1], [380, 2], [840, 2]].map(([x, r]) => { const yy = [e1, e2, e3][r][Math.round(x / 22)][1] + [10, 24, 26][r]; return tuft(x, yy, P.side); }).join(''); };
+      + band(down(e3, 15), [[XL, BB], [XR, BB]], dk(P.top, .06))
+      + [[250, 0], [520, 1], [700, 0], [960, 1], [380, 2], [840, 2]].map(([x, r]) => { const yy = [e1, e2, e3][r][Math.round((x - XL) / 22)][1] + [10, 24, 26][r]; return tuft(x, yy, P.side); }).join(''); };
   const bench = () => { const T = '#FAF0E6', F = '#71B2F1';
-    return poly([[0, 712], [W, 712], [W, 744], [0, 744]], T) + poly([[0, 744], [W, 744], [W, 756], [0, 756]], dk(T, .12))
-      + poly([[0, 756], [W, 756], [W, B], [0, B]], F) + poly([[0, 756], [W, 756], [W, 766], [0, 766]], dk(F, .18))
-      + [150, 450, 750, 1050].map(x => '<rect x="' + (x - 130) + '" y="780" width="260" height="70" rx="10" fill="' + lt(F, .12) + '"/>' + ball(x, 806, 7, '#F6E089')).join(''); };
+    return poly([[XL, 712], [XR, 712], [XR, 744], [XL, 744]], T) + poly([[XL, 744], [XR, 744], [XR, 756], [XL, 756]], dk(T, .12))
+      + poly([[XL, 756], [XR, 756], [XR, BB], [XL, BB]], F) + poly([[XL, 756], [XR, 756], [XR, 766], [XL, 766]], dk(F, .18))
+      + [-450, -150, 150, 450, 750, 1050, 1350, 1650].map(x => '<rect x="' + (x - 130) + '" y="780" width="260" height="70" rx="10" fill="' + lt(F, .12) + '"/>' + ball(x, 806, 7, '#F6E089')).join(''); };
   const BENCH = 742;
 
   // colour families: the ground and trees for each screen colour
@@ -127,7 +124,7 @@
 
   // each collection keeps its own idea, redrawn simply
   const COL = {
-    science: { feet: BENCH, draw: () => bench() + flask(105, 744, 190, '#BCCE17') + rack(250, 744, ['#F08F92', '#F6E089']) + rack(950, 744, ['#705196', '#71B2F1']) + flask(1092, 744, 175, '#E26B2F') },
+    science: { only: 'bo', grow: 2.3, behindBench: 712, draw: () => '', front: () => bench() + flask(105, 744, 190, '#BCCE17') + rack(250, 744, ['#F08F92', '#F6E089']) + rack(950, 744, ['#705196', '#71B2F1']) + flask(1092, 744, 175, '#E26B2F') },
     build: { fam: 'yellow', draw: P => land(P) + crane(96, 768, 128, 240) + stack(470, 786, 34, ['#BCCE17', '#71B2F1']) + stack(1010, 766, 50, ['#71B2F1', '#F08F92']) + cube(1080, 768, 40, '#BCCE17') + cone(1150, 790, 46) },
     math: { fam: 'peach', noFriends: true, draw: P => land(P) + abacus(120, 762, 170, 170) + ball(760, 744, 26, '#71B2F1') + shadow(766, 770, 26) + pyramid(880, 770, 110, 100, '#2A856C') + stack(1030, 772, 54, ['#F6E089', '#705196']) + cube(1120, 786, 40, '#E26B2F') },
     nature: { fam: 'lime', draw: P => land(P) + flower(60, 762, 200, '#E26B2F') + flower(150, 770, 130, '#F08F92') + bush(250, 770, 26, '#BCCE17') + flower(1040, 770, 125, '#FAF0E6', '#F6E089') + flower(1128, 762, 190, '#705196') },

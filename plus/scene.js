@@ -8,20 +8,37 @@ window.ICA_SCENE = (() => {
     orange: '#E26B2F', yellow: '#F6E089', pink: '#F08F92', purple: '#705196', navy: '#003F85', blue: '#71B2F1', amber: '#F5A442' };
 
   // ---------- small pieces ----------
-  const tree = (x, y, s, kind) => {
-    // brand trees: a round crown with the "o" ring, or a tall layered pine
-    if (kind === 'pine') return '<g class="sw" style="transform-origin:' + x + 'px ' + y + 'px;animation-duration:' + (4 + s) + 's">'
-      + '<rect x="' + (x - 5 * s) + '" y="' + (y - 26 * s) + '" width="' + 10 * s + '" height="' + 26 * s + '" fill="#1D735C"/>'
-      + '<path d="M' + x + ' ' + (y - 150 * s) + 'L' + (x + 46 * s) + ' ' + (y - 60 * s) + 'H' + (x + 30 * s) + 'L' + (x + 56 * s) + ' ' + (y - 22 * s) + 'H' + (x - 56 * s) + 'L' + (x - 30 * s) + ' ' + (y - 60 * s) + 'H' + (x - 46 * s) + 'Z" fill="' + C.green + '"/>'
-      + '<path d="M' + x + ' ' + (y - 150 * s) + 'L' + (x + 46 * s) + ' ' + (y - 60 * s) + 'H' + (x + 30 * s) + 'L' + (x + 56 * s) + ' ' + (y - 22 * s) + 'H' + x + 'Z" fill="#1D735C" opacity=".35"/>'
-      + '<circle cx="' + x + '" cy="' + (y - 82 * s) + '" r="' + 11 * s + '" fill="' + C.cream + '" opacity=".9"/></g>';
-    const col = kind === 'lime' ? C.lime : C.greenL, dk = kind === 'lime' ? '#ACBD05' : C.green;
-    return '<g class="sw" style="transform-origin:' + x + 'px ' + y + 'px;animation-duration:' + (5 + s) + 's">'
-      + '<rect x="' + (x - 5 * s) + '" y="' + (y - 70 * s) + '" width="' + 10 * s + '" height="' + 70 * s + '" rx="' + 4 * s + '" fill="' + C.green + '"/>'
-      + '<circle cx="' + x + '" cy="' + (y - 96 * s) + '" r="' + 46 * s + '" fill="' + col + '"/>'
-      + '<path d="M' + (x + 46 * s) + ' ' + (y - 96 * s) + 'A' + 46 * s + ' ' + 46 * s + ' 0 0 1 ' + (x - 30 * s) + ' ' + (y - 61 * s) + 'A' + 40 * s + ' ' + 40 * s + ' 0 0 0 ' + (x + 46 * s) + ' ' + (y - 96 * s) + 'Z" fill="' + dk + '" opacity=".45"/>'
-      + '<circle cx="' + x + '" cy="' + (y - 96 * s) + '" r="' + 15 * s + '" fill="' + C.cream + '"/></g>';
-  };
+  // the brand's two trees, given depth: lit on the top left, shaded on the bottom right, a soft shadow on the ground.
+  // Both keep their see-through hole.
+  const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mixc = (a, b, t) => { const A = hx(a), B = hx(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+  const dkc = (c, t = .22) => mixc(c, '#0B2747', t), ltc = (c, t = .3) => mixc(c, '#FFFFFF', t);
+  let tid = 0; const n1 = v => +v.toFixed(1);
+  const circ = (cx, cy, r) => 'M' + n1(cx - r) + ' ' + n1(cy) + 'a' + n1(r) + ' ' + n1(r) + ' 0 1 0 ' + n1(2 * r) + ' 0a' + n1(r) + ' ' + n1(r) + ' 0 1 0 ' + n1(-2 * r) + ' 0Z';
+  const groundShadow = (x, y, rx) => '<ellipse cx="' + n1(x) + '" cy="' + n1(y) + '" rx="' + n1(rx) + '" ry="' + n1(rx * .2) + '" fill="#0B2747" fill-opacity=".13"/>';
+  // ring tree: a round crown with a big round hole, on a straight trunk
+  const ringTree = (x, y, s, crown, trunk) => { const R = 46 * s, cy = y - 96 * s, r = R * .38, k = 'tr' + (++tid), tw = R * .3;
+    const d = circ(x, cy, R) + circ(x, cy, r);
+    return groundShadow(x + R * .25, y, R * 1.05)
+      + '<rect x="' + n1(x - tw / 2) + '" y="' + n1(cy + R * .7) + '" width="' + n1(tw) + '" height="' + n1(y - cy - R * .7) + '" fill="' + trunk + '"/>'
+      + '<rect x="' + n1(x + tw * .05) + '" y="' + n1(cy + R * .7) + '" width="' + n1(tw * .45) + '" height="' + n1(y - cy - R * .7) + '" fill="' + dkc(trunk) + '"/>'
+      + '<clipPath id="' + k + '"><path d="' + d + '" clip-rule="evenodd"/></clipPath>'
+      + '<path d="' + d + '" fill-rule="evenodd" fill="' + dkc(crown) + '"/>'
+      + '<g clip-path="url(#' + k + ')"><path d="' + d + '" fill-rule="evenodd" fill="' + crown + '" transform="translate(' + n1(-R * .13) + ' ' + n1(-R * .15) + ')"/>'
+      + '<circle cx="' + n1(x - R * .5) + '" cy="' + n1(cy - R * .5) + '" r="' + n1(R * .13) + '" fill="' + ltc(crown, .4) + '"/></g>'; };
+  // pine: a round top over three widening layers, with a round hole near the top
+  const holePine = (x, y, s, col) => { const u = 150 * s / 262, X = v => n1(x + (v - 128) * u), Y = v => n1(y - (337 - v) * u), k = 'tp' + (++tid);
+    const out = 'M' + X(43) + ' ' + Y(337) + 'L' + X(73) + ' ' + Y(270) + 'H' + X(43) + 'L' + X(73) + ' ' + Y(203) + 'H' + X(43) + 'L' + X(77) + ' ' + Y(116)
+      + 'A' + n1(54 * u) + ' ' + n1(54 * u) + ' 0 0 1 ' + X(179) + ' ' + Y(116) + 'L' + X(213) + ' ' + Y(203) + 'H' + X(183) + 'L' + X(213) + ' ' + Y(270) + 'H' + X(183) + 'L' + X(213) + ' ' + Y(337) + 'Z';
+    const d = out + circ(x, y - (337 - 142) * u, 37 * u);
+    return groundShadow(x + 20 * u, y, 100 * u)
+      + '<clipPath id="' + k + '"><path d="' + d + '" clip-rule="evenodd"/></clipPath><path d="' + d + '" fill-rule="evenodd" fill="' + col + '"/>'
+      + '<g clip-path="url(#' + k + ')"><rect x="' + n1(x + 6 * u) + '" y="' + n1(y - 300 * u) + '" width="' + n1(120 * u) + '" height="' + n1(300 * u) + '" fill="' + dkc(col) + '"/>'
+      + [203, 270].map(v => '<rect x="' + X(30) + '" y="' + Y(v) + '" width="' + n1(200 * u) + '" height="' + n1(9 * u) + '" fill="#0B2747" fill-opacity=".14"/>').join('')
+      + '<circle cx="' + n1(x - 10 * u) + '" cy="' + n1(y - (337 - 142) * u) + '" r="' + n1(37 * u) + '" fill="none" stroke="#0B2747" stroke-opacity=".16" stroke-width="' + n1(9 * u) + '" transform="translate(' + n1(-6 * u) + ' ' + n1(-7 * u) + ')"/>'
+      + '<circle cx="' + X(98) + '" cy="' + Y(96) + '" r="' + n1(9 * u) + '" fill="' + ltc(col, .35) + '"/></g>'; };
+  const tree = (x, y, s, kind) => '<g class="sw" style="transform-origin:' + x + 'px ' + y + 'px;animation-duration:' + (4.5 + s) + 's">'
+    + (kind === 'pine' ? holePine(x, y, s, C.green) : kind === 'lime' ? ringTree(x, y, s, C.lime, C.green) : ringTree(x, y, s, C.green, '#1D735C')) + '</g>';
   const bush = (x, y, s, fl) => '<g><circle cx="' + (x - 26 * s) + '" cy="' + (y - 16 * s) + '" r="' + 22 * s + '" fill="' + C.greenL + '"/><circle cx="' + (x + 24 * s) + '" cy="' + (y - 14 * s) + '" r="' + 20 * s + '" fill="' + C.greenL + '"/>'
     + '<circle cx="' + x + '" cy="' + (y - 28 * s) + '" r="' + 28 * s + '" fill="#86B6A4"/><rect x="' + (x - 46 * s) + '" y="' + (y - 14 * s) + '" width="' + 92 * s + '" height="' + 14 * s + '" fill="#86B6A4"/>'
     + (fl ? [[-20, -30], [8, -40], [26, -20], [-34, -12]].map(([dx, dy], i) => '<circle cx="' + (x + dx * s) + '" cy="' + (y + dy * s) + '" r="' + 5 * s + '" fill="' + [C.pink, C.yellow, '#fff', C.pink][i] + '"/>').join('') : '') + '</g>';
@@ -86,5 +103,5 @@ window.ICA_SCENE = (() => {
       + '<rect width="' + W + '" height="' + H + '" fill="url(#hz)"/>'
       + '<g transform="translate(0 70)">' + far + '</g><g class="midl" transform="translate(0 40)">' + mid + '</g>' + ground + slideL + bf + '</svg>';
   };
-  return { build, feetY: 800, W, H, P: W, tree, bush, flower, tuft, C };
+  return { build, feetY: 800, W, H, P: W, tree, ringTree, holePine, bush, flower, tuft, C };
 })();

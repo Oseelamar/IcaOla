@@ -93,5 +93,5 @@
 /* names under the big circles get a soft cream tag, so they read clearly where the land rises at the corners */
 .world.pic-green~* .pick>span:not(.disc){background:rgba(250,240,230,.92);padding:3px 14px;border-radius:999px}
 /* the profiles sit a little higher, so the land has room below them */
-.world.pic~.mid:has(.kids){translate:0 -96px}
+.world.meadow~.mid:has(.kids){translate:0 -96px}
 .world.pic>svg.band.over{display:block}
