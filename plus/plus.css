@@ -12,19 +12,6 @@
 .next::after{content:"";position:absolute;left:18%;right:18%;top:7%;height:32%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.06));pointer-events:none}
 .next:active{transform:translateY(5px);box-shadow:0 1px 0 #002049}
 
-/* ---------- small progress bar across the top of an activity ---------- */
-.jb{position:fixed;left:50%;top:7px;z-index:30;transform:translateX(-50%);display:flex;align-items:center;gap:10px;height:30px;padding:0 12px 0 6px;border-radius:15px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 6px rgba(0,40,100,.08);pointer-events:none;animation:jbin .5s ease-out both}
-@keyframes jbin{from{opacity:0;transform:translate(-50%,-8px)}}
-.jb .tr{position:relative;display:flex;align-items:center;gap:22px;padding:0 2px}
-.jb .tr::before{content:"";position:absolute;left:12px;right:12px;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:rgba(0,63,133,.12)}
-.jb .tr b{position:absolute;left:12px;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:#2A856C;transition:width .6s}
-.jb .n{position:relative;width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#90A9C8;box-shadow:0 2px 0 rgba(0,40,100,.12)}
-.jb .n svg{width:12px;height:12px}
-.jb .n.d{background:#2A856C;color:#fff;box-shadow:0 2px 0 #055845}
-.jb .n.c{width:26px;height:26px;margin:0 -2px;background:#E26B2F;color:#fff;box-shadow:0 2px 0 #A24106,0 0 0 4px rgba(226,107,47,.18)}
-.jb .n.c svg{width:14px;height:14px}
-.jb .lb{font-size:15px;color:#003F85;white-space:nowrap;letter-spacing:.2px}
-
 /* ---------- living backgrounds ---------- */
 .world{overflow:hidden}
 .live{position:absolute;inset:0;pointer-events:none}
@@ -61,7 +48,7 @@
 /* ---------- meadow scene behind home and the places (scene.js) ---------- */
 .world.meadow>.hill,.world.meadow>.wl,.world.meadow>.wr,.world.meadow>.band,.world.meadow>.c1,.world.meadow>.c2{display:none}
 .world>svg.mdw{position:absolute;inset:0;width:100%;height:100%}
-.world.meadow+.pal{height:16vh;left:72%;z-index:1}
+.world.meadow+.pal{height:19vh;left:72%;z-index:1}
 .mdw .sw{animation:treesway 5s ease-in-out infinite alternate}
 @keyframes treesway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
 .mdw .fl{animation:flsway 2.8s ease-in-out infinite alternate}
@@ -81,3 +68,19 @@
 .dust{position:fixed;z-index:2;width:14px;height:14px;margin:-7px;border-radius:50%;background:#F3E3B0;pointer-events:none;animation:dust .7s ease-out forwards}
 @keyframes dust{from{transform:translate(0,0) scale(.5);opacity:.9}to{transform:translate(var(--dx),-18px) scale(1.5);opacity:0}}
 @media (prefers-reduced-motion:reduce){.mdw *{animation:none!important}}
+
+/* ---------- the new cast (cast.js) ---------- */
+.ica-char{cursor:pointer}
+.ica-char [data-p="eyes"]{transform-box:fill-box;transform-origin:center}
+
+/* ---------- step screens: a clean table, nothing on it ---------- */
+.world.desk>.band{display:none}
+.world>svg.tbl{position:absolute;inset:0;width:100%;height:100%}
+
+/* ---------- Hooray ---------- */
+.lart .bln{animation:bln 3.4s ease-in-out infinite alternate}
+@keyframes bln{from{transform:translateY(0)}to{transform:translateY(-16px)}}
+.lart .gar{transform-origin:50% 0;animation:gar 3s ease-in-out infinite alternate}
+@keyframes gar{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+.lart .hcl{animation:hcl 14s ease-in-out infinite alternate}
+@keyframes hcl{to{translate:40px 0}}

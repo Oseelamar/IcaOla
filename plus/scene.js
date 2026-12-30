@@ -72,18 +72,19 @@ window.ICA_SCENE = (() => {
     const ground = '<path d="M' + L + ' 834V728C-100 716 200 708 600 710C1000 712 1300 718 ' + R + ' 726V834Z" fill="url(#gm)"/>'
       + '<path d="M' + L + ' 834V780C-60 766 260 758 600 758C940 758 1260 766 ' + R + ' 780V834Z" fill="#F7E7B4"/>'
       + '<path d="M' + L + ' 780C-60 766 260 758 600 758C940 758 1260 766 ' + R + ' 780" stroke="#fff" stroke-width="4" opacity=".7" fill="none"/>';
-    let lane = '';
-    for (let x = L + 30; x < R; x += 110 + r() * 50) lane += '<ellipse cx="' + x.toFixed(0) + '" cy="' + (790 + r() * 26).toFixed(0) + '" rx="' + (10 + r() * 8).toFixed(0) + '" ry="4" fill="#EAD48C"/>';
-    let fore = '';
-    for (let x = L; x < R; x += 70 + r() * 70) fore += tuft(x, 742 + r() * 12, .8 + r() * .5, r() > .5 ? C.lime : '#ACBD05');
+    // the path details, grass and flowers repeat every P pixels, so they can slide past forever
+    const P = W; let det = '';
+    for (let x = 30; x < P; x += 110 + r() * 50) det += '<ellipse cx="' + x.toFixed(0) + '" cy="' + (790 + r() * 26).toFixed(0) + '" rx="' + (10 + r() * 8).toFixed(0) + '" ry="4" fill="#EAD48C"/>';
+    for (let x = 20; x < P; x += 70 + r() * 70) det += tuft(x, 742 + r() * 12, .8 + r() * .5, r() > .5 ? C.lime : '#ACBD05');
     const fc = [C.pink, C.yellow, '#fff', C.purple];
-    for (let x = L + 40; x < R; x += 150 + r() * 120) { if (x > 300 && x < 900 && r() > .35) continue; fore += flower(x, 748 + r() * 10, .8 + r() * .35, fc[Math.floor(r() * 4)], (r() * 3).toFixed(1)); }
+    for (let x = 40; x < P; x += 150 + r() * 120) det += flower(x, 748 + r() * 10, .8 + r() * .35, fc[Math.floor(r() * 4)], (r() * 3).toFixed(1));
+    const slideL = '<g data-slide="1">' + [-P, 0, P].map(o => '<g transform="translate(' + o + ' 0)">' + det + '</g>').join('') + '</g>';
     const bf = '<g class="bfly"><g class="bw"><path d="M0 0c-10-14-22-8-16 2c-8 6 0 14 16-2z" fill="' + C.orange + '"/><path d="M0 0c10-14 22-8 16 2c8 6 0 14-16-2z" fill="' + C.amber + '"/></g></g>';
     return '<svg class="mdw" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'
       + '<defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E3ECA9"/><stop offset="1" stop-color="' + C.limeL + '"/></linearGradient>'
       + '<linearGradient id="hz" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="' + C.sky + '" stop-opacity="0"/><stop offset=".8" stop-color="' + C.sky + '" stop-opacity=".35"/></linearGradient></defs>'
       + '<rect width="' + W + '" height="' + H + '" fill="url(#hz)"/>'
-      + '<g data-k=".12"><g transform="translate(0 60)">' + far + '</g></g><g data-k=".4"><g transform="translate(0 40)">' + mid + '</g></g><g data-k="1">' + ground + lane + '</g>' + bf + '<g data-k="1.25">' + fore + '</g></svg>';
+      + '<g transform="translate(0 70)">' + far + '</g><g class="midl" transform="translate(0 40)">' + mid + '</g>' + ground + slideL + bf + '</svg>';
   };
-  return { build, feetY: 800, W, H };
+  return { build, feetY: 800, W, H, P: W, tree, bush, flower, tuft, C };
 })();
