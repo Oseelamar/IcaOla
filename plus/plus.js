@@ -170,11 +170,30 @@
     if (dog) { dog.setAttribute('transform', 'translate(597 412) scale(5.2) ' + DOG); st.appendChild(dog); addDog(dog, { rest: 'happy' }); }
   };
 
+  // ---------- cards and choices pop in, one after another, when a screen opens (not when it redraws after a tap) ----------
+  const POP = '.places>.pick, .kids>.pick, .who .pick, .acts>.act, .opts>.op, .nums>.n, .need .it, .it, .set>.no, .pills>.pl';
+  let popped = null;
+  const popIn = () => {
+    const key = typeof cur === 'string' ? cur : ''; if (still || key === popped) return; popped = key;
+    const cards = [...new Set(app.querySelectorAll(POP))].filter(e => e.getBoundingClientRect().width);
+    const step = cards.length > 8 ? .045 : .085; let last = 0;
+    cards.forEach((e, i) => { const d = .12 + Math.min(i, 12) * step; last = Math.max(last, d); e.style.setProperty('--pd', d.toFixed(3) + 's'); e.classList.remove('popin'); void e.offsetWidth; e.classList.add('popin');
+      e.addEventListener('animationend', ev => { if (ev.animationName === 'popin') e.classList.remove('popin'); }, { once: false }); });
+    // a chip under a card ("Don't have it?") arrives with its own card
+    const its = cards.filter(e => e.matches('.it'));
+    app.querySelectorAll('.sw').forEach((b, i) => { const c = its[i]; if (!c) return; b.style.setProperty('--pd', (parseFloat(c.style.getPropertyValue('--pd')) + .1).toFixed(3) + 's');
+      b.classList.remove('popin'); void b.offsetWidth; b.classList.add('popin'); b.addEventListener('animationend', ev => { if (ev.animationName === 'popin') b.classList.remove('popin'); }); });
+    // the main button lands last, so the eye goes cards first, then "what to do"
+    app.querySelectorAll('.pill:not(.q)').forEach(b => { if (!b.getBoundingClientRect().width) return; b.style.setProperty('--pd', (cards.length ? last + .22 : .25).toFixed(3) + 's');
+      b.classList.remove('popin'); void b.offsetWidth; b.classList.add('popin'); b.addEventListener('animationend', ev => { if (ev.animationName === 'popin') b.classList.remove('popin'); }); });
+  };
+
   // ---------- run after every screen change ----------
   const onScreen = () => {
     const w = app.querySelector(':scope>.world');
     if (w) { meadowFor(w); table(w); if (!still) live(w); }
     placePal();
+    popIn();
     requestAnimationFrame(() => { tidyStage(); hooray(); });
   };
   new MutationObserver(onScreen).observe(app, { childList: true });

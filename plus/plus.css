@@ -78,3 +78,9 @@
 @keyframes gar{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
 .lart .hcl{animation:hcl 14s ease-in-out infinite alternate}
 @keyframes hcl{to{translate:40px 0}}
+
+/* cards pop in one after another when a screen opens: small and see-through, a little too big, then settled.
+   Uses scale/translate (not transform) so the cards keep their own tilt and hover effects */
+@keyframes popin{0%{opacity:0;scale:.55;translate:0 26px}55%{opacity:1;scale:1.07;translate:0 -4px}78%{scale:.98;translate:0 1px}100%{opacity:1;scale:1;translate:0 0}}
+.popin{animation:popin .62s cubic-bezier(.3,.7,.4,1) var(--pd,0s) both}
+@media (prefers-reduced-motion:reduce){.popin{animation:none}}
