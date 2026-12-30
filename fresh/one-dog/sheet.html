@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>beagle model sheet</title><style>body{margin:0;background:#fff}svg{display:block}</style></head><body>
+<script src="dog.js"></script><script>
+let v='';
+v+=beagle({cx:220,cy:200,s:1,b:250,eyes:'dot',mouth:'smile'});
+SW=2.2;v+=g('translate(560 200)',threeQuarter());
+SW=2.2;v+=g('translate(900 200)',side());
+SW=2.2;v+=g('translate(1260 200)',back());
+const ex=[['dot','smile'],['happy','sing'],['side','smile'],['dot','tongue'],['happy','smile']];
+ex.forEach(([e,m],i)=>{v+=beagle({cx:150+i*260,cy:640,s:.8,eyes:e,mouth:m});});
+v+=beagle({cx:1500,cy:640,s:.8,eyes:'happy',mouth:'sing',earRot:35,tilt:-8});
+document.body.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 800" width="1700" height="800">${v}</svg>`;
+</script></body></html>
