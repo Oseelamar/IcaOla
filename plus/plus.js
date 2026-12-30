@@ -67,6 +67,7 @@
     meadow.slide.setAttribute('transform', 'translate(' + (-meadow.x).toFixed(1) + ' 0)'); };
   const placePal = () => {
     const p = app.querySelector('.world.meadow+.pal'); if (!p) return;
+    if (p.previousElementSibling.classList.contains('pic')) { const s = Math.max(innerWidth / 1194, innerHeight / 834); p.style.bottom = ((834 - ICA_SCENERY.FEET - 60) * s).toFixed(0) + 'px'; return; } // the friend stands on the front step, clear of the names
     const s = Math.max(innerWidth / ICA_SCENE.W, innerHeight / ICA_SCENE.H);
     p.style.bottom = ((ICA_SCENE.H - ICA_SCENE.feetY) * s).toFixed(0) + 'px';
   };
@@ -191,21 +192,59 @@
       b.classList.remove('popin'); void b.offsetWidth; b.classList.add('popin'); b.addEventListener('animationend', ev => { if (ev.animationName === 'popin') b.classList.remove('popin'); }); });
   };
 
-  // ---------- painted backgrounds (made in Figma): one calm scene per colour family, scenery only ----------
-  // the picture is a low strip of land along the bottom; the rest of the screen stays its own plain colour,
-  // so nothing ever sits behind a word, a button or a profile
+  // ---------- scenery along the bottom, drawn from the brand's shapes in the depth style (scenery.js) ----------
+  // the rest of the screen stays its own plain colour, so nothing ever sits behind a word, a button or a profile
   const PIC = { F6E089: 'yellow', BCCE17: 'lime', D8E595: 'lime', C4E0FD: 'blue', A0CCF8: 'blue', FED1BE: 'peach', FECFCF: 'peach',
     E0D8EC: 'lilac', '705196': 'purple', '2A856C': 'teal' };
   const hexOf = c => { const m = c.match(/\d+/g); return m ? m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('').toUpperCase() : ''; };
+  const SC = window.ICA_SCENERY;
+  const toNodes = inner => { const d = new DOMParser().parseFromString(SC.svg(inner), 'image/svg+xml').documentElement;
+    const g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'scenery'); [...d.childNodes].forEach(c => g.appendChild(document.importNode(c, true))); return g; };
+  // the brand characters, found by the centre of their original drawing (every pose of each one)
+  const XA = [552.995, 553, 723.64, 633.24, 461.42, 367.72, 792.55, 792.02];
+  const isChar = g => { const m = /translate\(\s*(-?[\d.]+)[ ,]+(-?[\d.]+)\s*\)\s*$/.exec(g.getAttribute('transform') || ''); return !!m && XA.some(a => Math.abs(a + +m[1]) < .6); };
+  const charsIn = sv => { const all = [...sv.querySelectorAll('g[transform]')].filter(isChar); return all.filter(g => !all.some(o => o !== g && o.contains(g))); };
+  const SKIP = /^(defs|mask|clipPath|linearGradient|radialGradient|style)$/;
+  const hideRest = (node, keep, vb) => [...node.children].forEach(c => {
+    if (SKIP.test(c.tagName) || keep.includes(c)) return;
+    if (keep.some(k => c.contains(k))) return hideRest(c, keep, vb);
+    if (vb && c.tagName === 'rect' && +c.getAttribute('width') >= vb.width * .9 && +c.getAttribute('height') >= vb.height * .6 && !+c.getAttribute('y')) return; // the sky
+    c.style.display = 'none'; });
+  // characters step down (or up) onto the new ground, with a soft shadow under their feet
+  const standOn = (ref, chars, feet, layer) => { const m = ref.getScreenCTM(); if (!m) return; const ty = feet * m.d + m.f;
+    chars.forEach(g => { const r = g.getBoundingClientRect(); if (!r.height) return; const pm = g.parentNode.getScreenCTM(); if (!pm) return;
+      const w = document.createElementNS(NS, 'g'); w.setAttribute('transform', 'translate(0 ' + ((ty - r.bottom) / pm.d).toFixed(1) + ')'); g.parentNode.insertBefore(w, g); w.appendChild(g);
+      const e = document.createElementNS(NS, 'ellipse'); const cx = ((r.left + r.right) / 2 - m.e) / m.a, rx = r.width / m.a * .38;
+      e.setAttribute('cx', cx.toFixed(1)); e.setAttribute('cy', feet); e.setAttribute('rx', rx.toFixed(1)); e.setAttribute('ry', (rx * .22).toFixed(1));
+      e.setAttribute('fill', '#0B2747'); e.setAttribute('fill-opacity', '.13'); layer.appendChild(e); }); };
+  const stageCol = (w, key) => {
+    const C = SC.COL[key]; if (!C || w.__staged) return; w.__staged = true;
+    const P = SC.FAM[C.fam]; const feet = C.feet || SC.FEET;
+    const st = [...app.querySelectorAll('svg.st')].find(s => s.getBoundingClientRect().width);
+    const band = w.querySelector(':scope>svg.band');
+    const host = band ? null : st; let layer, ref;
+    if (host) { // the scene is drawn inside the collection's own picture, behind its characters
+      const keep = C.noFriends ? [] : charsIn(host); hideRest(host, keep, host.viewBox.baseVal);
+      layer = toNodes(C.draw(P)); const sky = [...host.children].find(c => c.tagName === 'rect' && c.style.display !== 'none');
+      host.insertBefore(layer, sky ? sky.nextSibling : host.firstChild); ref = host;
+      if (C.noFriends) charsIn(host).forEach(g => g.style.display = 'none'); else standOn(ref, keep, feet, layer);
+    } else if (band) { // Build: its yard picture gives way to the new one; its friend stays
+      const keep = charsIn(band); hideRest(band, keep); w.querySelectorAll(':scope>.c1,:scope>.c2').forEach(c => c.style.display = 'none');
+      const sv = toNodes(''); const outer = document.createElementNS(NS, 'svg');
+      outer.setAttribute('class', 'strip'); outer.setAttribute('viewBox', '0 0 1194 834'); outer.setAttribute('preserveAspectRatio', 'xMidYMax slice'); outer.setAttribute('aria-hidden', 'true');
+      layer = toNodes(C.draw(P)); outer.appendChild(layer); w.insertBefore(outer, band); band.classList.add('over'); standOn(outer, keep, feet, layer);
+    }
+  };
   const picFor = w => {
     if (w.classList.contains('pic')) return;
+    const [a, b] = route().split(':');
+    if (a === 'col' && SC.COL[b]) { w.classList.add('pic', 'pic-col'); stageCol(w, b); return; }
     let name = null;
     if (w.classList.contains('six')) name = PIC[hexOf(getComputedStyle(w).backgroundColor)];
     else if (!w.className.replace(/\b(world|meadow)\b/g, '').trim() || w.classList.contains('trail')) name = 'green';
     if (!name) return;
     w.classList.add('pic', 'pic-' + name); if (name === 'green') w.classList.add('meadow'); // keeps the dog standing on the ground
-    const strip = document.createElement('i'); strip.className = 'strip'; strip.setAttribute('aria-hidden', 'true');
-    strip.style.backgroundImage = 'url(bg/s-' + name + '.png?v=1)'; w.prepend(strip);
+    w.insertAdjacentHTML('afterbegin', SC.svg(SC.strip(name)));
   };
 
   // ---------- run after every screen change ----------
