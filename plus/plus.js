@@ -123,7 +123,8 @@
     for (const p of friends) { if (!p.r.root.isConnected) { friends.delete(p); continue; }
       if (now > p.next) { if (p.move === 'idle') p.set(p.pool[Math.floor(Math.random() * p.pool.length)]); p.next = now + 7000 + Math.random() * 6000; }
       p.frame(now); }
-    if (walker && now > nextWalk && meadow && meadow.sv.isConnected) { // only where the ground can slide under the paws const w = walker; w.set('walk'); nextWalk = now + 8000 + Math.random() * 3000;
+    if (walker && now > nextWalk && meadow && meadow.sv.isConnected) { // only where the ground can slide under the paws
+      const w = walker; w.set('walk'); nextWalk = now + 8000 + Math.random() * 3000;
       setTimeout(() => { if (w.move === 'walk') w.set('idle'); }, 2600); }
   };
   if (!still) requestAnimationFrame(tick);
@@ -191,6 +192,8 @@
   };
 
   // ---------- painted backgrounds (made in Figma): one calm scene per colour family, scenery only ----------
+  // the picture is a low strip of land along the bottom; the rest of the screen stays its own plain colour,
+  // so nothing ever sits behind a word, a button or a profile
   const PIC = { F6E089: 'yellow', BCCE17: 'lime', D8E595: 'lime', C4E0FD: 'blue', A0CCF8: 'blue', FED1BE: 'peach', FECFCF: 'peach',
     E0D8EC: 'lilac', '705196': 'purple', '2A856C': 'teal' };
   const hexOf = c => { const m = c.match(/\d+/g); return m ? m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('').toUpperCase() : ''; };
@@ -198,10 +201,11 @@
     if (w.classList.contains('pic')) return;
     let name = null;
     if (w.classList.contains('six')) name = PIC[hexOf(getComputedStyle(w).backgroundColor)];
-    else if (!w.className.replace('world', '').trim() || w.classList.contains('meadow')) name = 'meadow';
+    else if (!w.className.replace(/\b(world|meadow)\b/g, '').trim() || w.classList.contains('trail')) name = 'green';
     if (!name) return;
-    w.classList.add('pic', 'pic-' + name); if (name === 'meadow') w.classList.add('meadow'); // keeps the dog standing on the path
-    w.style.backgroundImage = 'url(bg/' + name + '.jpg?v=2)';
+    w.classList.add('pic', 'pic-' + name); if (name === 'green') w.classList.add('meadow'); // keeps the dog standing on the ground
+    const strip = document.createElement('i'); strip.className = 'strip'; strip.setAttribute('aria-hidden', 'true');
+    strip.style.backgroundImage = 'url(bg/s-' + name + '.png?v=1)'; w.prepend(strip);
   };
 
   // ---------- run after every screen change ----------

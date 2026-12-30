@@ -85,8 +85,12 @@
 .popin{animation:popin .62s cubic-bezier(.3,.7,.4,1) var(--pd,0s) both}
 @media (prefers-reduced-motion:reduce){.popin{animation:none}}
 
-/* painted backgrounds: the picture fills the screen, ground at the bottom; the old drawn scenery steps aside */
-.world.pic{background-size:cover!important;background-position:center bottom!important;background-repeat:no-repeat!important}
-.world.pic>.hill,.world.pic>.c1,.world.pic>.c2,.world.pic>.wl,.world.pic>.wr,.world.pic>.mdw{display:none}
-/* names under the big circles get a soft cream tag, so they read clearly over the painted meadow */
-.world.pic-meadow~* .pick>span:not(.disc){background:rgba(250,240,230,.92);padding:3px 14px;border-radius:999px;box-shadow:0 2px 0 rgba(0,63,133,.08)}
+/* painted scenery: a low strip of land along the bottom only, over the screen's own plain colour */
+.world.pic-green{background:#FAF0E6!important}
+.world.pic>.strip{position:absolute;left:0;right:0;bottom:0;height:34vw;max-height:44%;background:no-repeat center bottom/100% auto;pointer-events:none;z-index:0}
+.world.pic>.hill,.world.pic>.c1,.world.pic>.c2,.world.pic>.wl,.world.pic>.wr,.world.pic>.mdw,.world.pic>.band{display:none}
+/* names under the big circles get a soft cream tag, so they read clearly where the land rises at the corners */
+.world.pic-green~* .pick>span:not(.disc){background:rgba(250,240,230,.92);padding:3px 14px;border-radius:999px}
+/* give the land its own room: the choices sit higher, so nothing overlaps the scenery at the bottom */
+.world.pic~.mid .places{scale:.84;transform-origin:50% 0}
+.world.pic~.mid:has(>.kids),.world.pic~.mid:has(.kids){translate:0 -96px}
